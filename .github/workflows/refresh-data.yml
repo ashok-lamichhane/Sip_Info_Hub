@@ -1,0 +1,35 @@
+name: Refresh fund data
+
+on:
+  schedule:
+    # 18:15 UTC ≈ 00:00 NPT (Nepal is UTC+5:45), after NAVs are published.
+    - cron: "15 18 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Refresh funds + dividends snapshots
+        run: npm run refresh:funds
+
+      - name: Commit updated snapshots
+        uses: stefanzweifel/git-auto-commit-action@v5
+        with:
+          commit_message: "chore: auto-refresh fund NAV + dividend data"
+          file_pattern: "public/funds.json public/dividends.json"

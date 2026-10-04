@@ -15,7 +15,7 @@ function formatReturn(value) {
   return `${num.toFixed(2)}%`;
 }
 
-export default function FundTable({ funds, sortBy = "nav", onSortChange }) {
+export default function FundTable({ funds, sortBy = "nav", sortDir = "desc", onSortChange }) {
   if (!funds.length) {
     return (
       <div className="surface-card p-10 text-center text-sm" style={{ color: "#475569" }}>
@@ -63,7 +63,7 @@ export default function FundTable({ funds, sortBy = "nav", onSortChange }) {
                   title={heading.sortable ? `Sort by ${heading.label}` : undefined}
                 >
                   {heading.label}
-                  {active ? " ↓" : ""}
+                  {active ? (sortDir === "asc" ? " ↑" : " ↓") : ""}
                 </th>
               );
             })}

@@ -1,14 +1,38 @@
 import React, { useEffect, useMemo, useState } from "react";
+import NepaliDate from "nepali-date-converter";
 import { fundTypes } from "../data/fundMeta";
 import FundTable from "../components/FundTable";
 import StatCard from "../components/StatCard";
 import { loadFundData, scheduleDailyRefresh, DATA_SOURCES } from "../services/fundData";
 import { totalAverageReturn } from "../utils/nepaliFiscal";
 
+NepaliDate.language = "np";
+
 export default function Dashboard() {
   const [typeFilter, setTypeFilter] = useState("All");
   const [sortBy, setSortBy] = useState("nav");
+  const [sortDir, setSortDir] = useState("desc"); // "asc" | "desc"
   const [query, setQuery] = useState("");
+
+  // Natural first direction for each column (click the same header again to flip).
+  const naturalDir = {
+    nav: "desc",
+    "1y": "desc",
+    total: "desc",
+    "3y": "desc",
+    risk: "desc",
+    expense: "asc",
+    sip: "asc",
+  };
+
+  function handleSortChange(key) {
+    if (key === sortBy) {
+      setSortDir((d) => (d === "asc" ? "desc" : "asc"));
+      return;
+    }
+    setSortBy(key);
+    setSortDir(naturalDir[key] || "desc");
+  }
   const [now, setNow] = useState(new Date());
   const [funds, setFunds] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -47,6 +71,7 @@ export default function Dashboard() {
       new Intl.DateTimeFormat("en-US", {
         dateStyle: "full",
         timeStyle: "medium",
+        timeZone: "Asia/Kathmandu",
       }).format(now),
     [now]
   );
@@ -82,38 +107,40 @@ export default function Dashboard() {
       let bVal;
 
       if (sortBy === "nav") {
-        aVal = a.nav ?? Number.NEGATIVE_INFINITY;
-        bVal = b.nav ?? Number.NEGATIVE_INFINITY;
+        aVal = typeof a.nav === "number" ? a.nav : null;
+        bVal = typeof b.nav === "number" ? b.nav : null;
       } else if (sortBy === "total" || sortBy === "3y") {
-        aVal = totalAverageReturn(a) ?? 0;
-        bVal = totalAverageReturn(b) ?? 0;
+        aVal = totalAverageReturn(a);
+        bVal = totalAverageReturn(b);
       } else if (sortBy === "1y") {
-        aVal = typeof a.returns?.["1y"] === "number" ? a.returns["1y"] : 0;
-        bVal = typeof b.returns?.["1y"] === "number" ? b.returns["1y"] : 0;
+        aVal = typeof a.returns?.["1y"] === "number" ? a.returns["1y"] : null;
+        bVal = typeof b.returns?.["1y"] === "number" ? b.returns["1y"] : null;
       } else if (sortBy === "expense") {
-        // Lower expense first when sorting by expense ratio.
-        aVal = typeof a.expenseRatio === "number" ? a.expenseRatio : Number.POSITIVE_INFINITY;
-        bVal = typeof b.expenseRatio === "number" ? b.expenseRatio : Number.POSITIVE_INFINITY;
-        if (aVal !== bVal) return aVal - bVal;
-        return a.name.localeCompare(b.name);
+        aVal = typeof a.expenseRatio === "number" ? a.expenseRatio : null;
+        bVal = typeof b.expenseRatio === "number" ? b.expenseRatio : null;
       } else if (sortBy === "sip") {
-        // Lower min SIP first.
-        aVal = typeof a.minSip === "number" ? a.minSip : Number.POSITIVE_INFINITY;
-        bVal = typeof b.minSip === "number" ? b.minSip : Number.POSITIVE_INFINITY;
-        if (aVal !== bVal) return aVal - bVal;
-        return a.name.localeCompare(b.name);
+        aVal = typeof a.minSip === "number" ? a.minSip : null;
+        bVal = typeof b.minSip === "number" ? b.minSip : null;
       } else if (sortBy === "risk") {
-        aVal = riskRank[a.riskLevel] ?? 0;
-        bVal = riskRank[b.riskLevel] ?? 0;
+        aVal = riskRank[a.riskLevel] ?? null;
+        bVal = riskRank[b.riskLevel] ?? null;
       } else {
-        aVal = 0;
-        bVal = 0;
+        aVal = null;
+        bVal = null;
       }
 
-      if (bVal !== aVal) return bVal - aVal;
+      // Missing values always sink to the bottom, regardless of direction.
+      const aMissing = aVal == null || Number.isNaN(Number(aVal));
+      const bMissing = bVal == null || Number.isNaN(Number(bVal));
+      if (aMissing && bMissing) return a.name.localeCompare(b.name);
+      if (aMissing) return 1;
+      if (bMissing) return -1;
+
+      const diff = Number(aVal) - Number(bVal);
+      if (diff !== 0) return sortDir === "asc" ? diff : -diff;
       return a.name.localeCompare(b.name);
     });
-  }, [resolvedFunds, typeFilter, sortBy, query]);
+  }, [resolvedFunds, typeFilter, sortBy, sortDir, query]);
 
   const withReturns = resolvedFunds.filter((f) => typeof f.returns?.["1y"] === "number");
   const best = withReturns.length
@@ -205,7 +232,7 @@ export default function Dashboard() {
         </div>
         <select
           value={sortBy}
-          onChange={(e) => setSortBy(e.target.value)}
+          onChange={(e) => handleSortChange(e.target.value)}
           className="input-field"
           style={{
             width: "auto",
@@ -225,7 +252,7 @@ export default function Dashboard() {
         </select>
       </div>
 
-      <FundTable funds={filtered} sortBy={sortBy} onSortChange={setSortBy} />
+      <FundTable funds={filtered} sortBy={sortBy} sortDir={sortDir} onSortChange={handleSortChange} />
 
       <p className="text-sm leading-relaxed" style={{ color: "#475569" }}>
         NAV figures are AMC-reported and aggregated via{" "}
@@ -239,34 +266,43 @@ export default function Dashboard() {
 }
 
 function formatNepaliDateTime(date) {
-  const weekdays = ["आइतबार", "सोमबार", "मङ्गलबार", "बुधबार", "बिहीबार", "शुक्रबार", "शनिबार"];
-  const months = [
-    "बैशाख",
-    "जेठ",
-    "असार",
-    "साउन",
-    "भदौ",
-    "असोज",
-    "कार्तिक",
-    "मंसिर",
-    "पुष",
-    "माघ",
-    "फागुन",
-    "चैत",
-  ];
-
   const nepaliDigits = ["०", "१", "२", "३", "४", "५", "६", "७", "८", "९"];
   const toNepaliDigits = (value) => String(value).replace(/[0-9]/g, (digit) => nepaliDigits[Number(digit)]);
 
-  const weekday = weekdays[date.getDay()];
-  const month = months[date.getMonth()];
-  const day = toNepaliDigits(date.getDate());
-  const year = toNepaliDigits(date.getFullYear() + 56);
-  let hours = date.getHours();
-  const minutes = toNepaliDigits(String(date.getMinutes()).padStart(2, "0"));
-  const seconds = toNepaliDigits(String(date.getSeconds()).padStart(2, "0"));
+  // Wall-clock fields in Kathmandu (UTC+5:45), regardless of viewer's timezone.
+  const parts = {};
+  new Intl.DateTimeFormat("en-US", {
+    timeZone: "Asia/Kathmandu",
+    year: "numeric",
+    month: "numeric",
+    day: "numeric",
+    hour: "numeric",
+    minute: "numeric",
+    second: "numeric",
+    hour12: false,
+  })
+    .formatToParts(date)
+    .forEach((part) => {
+      if (part.type !== "literal") parts[part.type] = part.value;
+    });
+
+  const khKathmandu = new Date(
+    Number(parts.year),
+    Number(parts.month) - 1,
+    Number(parts.day),
+    Number(parts.hour) % 24,
+    Number(parts.minute),
+    Number(parts.second)
+  );
+
+  const nepDate = new NepaliDate(khKathmandu);
+  const dateLabel = nepDate.format("ddd, D MMMM YYYY");
+
+  let hours = Number(parts.hour) % 24;
+  const minutes = toNepaliDigits(String(parts.minute).padStart(2, "0"));
+  const seconds = toNepaliDigits(String(parts.second).padStart(2, "0"));
   const meridiem = hours >= 12 ? "अपराह्न" : "पूर्वाह्न";
   hours = hours % 12 || 12;
 
-  return `${weekday}, ${day} ${month} ${year}, ${toNepaliDigits(String(hours))}:${minutes}:${seconds} ${meridiem}`;
+  return `${dateLabel}, ${toNepaliDigits(String(hours))}:${minutes}:${seconds} ${meridiem}`;
 }

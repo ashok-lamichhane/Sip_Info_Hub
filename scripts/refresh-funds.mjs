@@ -14,7 +14,17 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const OUT = join(__dirname, "..", "public", "funds.json");
 const DIVIDENDS_OUT = join(__dirname, "..", "public", "dividends.json");
 const SHARESANSAR_URL = "https://www.sharesansar.com/mutual-fund-navs";
-const YONEPSE_URL = "https://shubhamnpk.github.io/yonepse/data/OMF.json";
+const YONEPSE_URL = "https://shubhamnpk.github.io/yonepse/data/market/omf.json";
+
+// yonepse sometimes renames tickers vs our META / dividends.json keys.
+const TICKER_ALIASES = {
+  GSYM: "GSYA",
+  NMBSBFE: "NMBSBF",
+};
+function canonicalTicker(symbol) {
+  const t = String(symbol || "").toUpperCase();
+  return TICKER_ALIASES[t] || t;
+}
 const NIBLSF_PAGE = "https://nimbacecapital.com/nibl-sahabhagita-fund/";
 const NFCF_PAGE = "https://nabilinvest.com.np/investment-banking/mutual-funds/nabil-flexi-cap-fund/";
 const SIPCALC_DIVIDENDS_URL = "https://sipcalculatornp.com/sip-dividend-history/";
@@ -200,7 +210,7 @@ async function fetchShareSansar() {
   const rows = Array.isArray(payload.data) ? payload.data : [];
   if (!rows.length) throw new Error("ShareSansar returned no open-end funds");
   return rows.map((row) => ({
-    ticker: String(row.symbol || "").toUpperCase(),
+    ticker: canonicalTicker(row.symbol),
     name: row.companyname,
     nav: toFloat(row.daily_nav_price),
     navAsOf: cleanDate(row.daily_date),
@@ -218,10 +228,11 @@ async function fetchYonepse() {
     headers: { Accept: "application/json", "User-Agent": "SIP-Info-Hub/1.0" },
   });
   if (!res.ok) throw new Error(`yonepse HTTP ${res.status}`);
-  const rows = await res.json();
+  const payload = await res.json();
+  const rows = Array.isArray(payload) ? payload : payload?.records;
   if (!Array.isArray(rows) || !rows.length) throw new Error("yonepse OMF feed empty");
   return rows.map((row) => ({
-    ticker: String(row.symbol || "").toUpperCase(),
+    ticker: canonicalTicker(row.symbol),
     name: row.fund_name,
     nav: toFloat(row.daily_nav),
     navAsOf: cleanDate(row.daily_nav_date),

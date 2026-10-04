@@ -15,7 +15,18 @@ const DATA_VERSION = 12;
 const DAILY_REFRESH_HOUR = 23;
 const DAILY_REFRESH_MINUTE = 0;
 
-const YONEPSE_OMF_URL = "https://shubhamnpk.github.io/yonepse/data/OMF.json";
+const YONEPSE_OMF_URL = "https://shubhamnpk.github.io/yonepse/data/market/omf.json";
+
+// The yonepse feed sometimes renames tickers vs our metadata/dividend overlay.
+const TICKER_ALIASES = {
+  GSYM: "GSYA",
+  NMBSBFE: "NMBSBF",
+};
+
+function canonicalTicker(symbol) {
+  const t = String(symbol || "").toUpperCase();
+  return TICKER_ALIASES[t] || t;
+}
 const LOCAL_SNAPSHOT_URL = "/funds.json";
 const LOCAL_DIVIDENDS_URL = "/dividends.json";
 const SHARESANSAR_PROXY_URL = "/api/sharesansar-omf";
@@ -138,7 +149,7 @@ export function normalizeFund(raw, index = 0) {
 function mapYonepseRow(row, index) {
   return normalizeFund(
     {
-      symbol: row.symbol,
+      symbol: canonicalTicker(row.symbol),
       fund_name: row.fund_name,
       daily_nav: row.daily_nav,
       daily_nav_date: row.daily_nav_date,
@@ -200,13 +211,16 @@ async function loadFromShareSansarProxy() {
 }
 
 async function loadFromYonepse() {
-  const rows = await fetchJson(YONEPSE_OMF_URL);
+  const payload = await fetchJson(YONEPSE_OMF_URL);
+  // New shape: { scraped_at, records: [...] }. Accept legacy bare array too.
+  const rows = Array.isArray(payload) ? payload : payload?.records;
   if (!Array.isArray(rows) || !rows.length) throw new Error("yonepse OMF feed empty");
   return {
     funds: rows.map(mapYonepseRow),
     source: "yonepse",
     sourceLabel: DATA_SOURCES.mirrorName,
     sourceUrl: DATA_SOURCES.primaryUrl,
+    fetchedAt: payload?.scraped_at ? new Date(payload.scraped_at).toISOString() : null,
   };
 }
 
