@@ -1,7 +1,7 @@
 {
   "source": "ShareSansar via yonepse",
   "sourceUrl": "https://www.sharesansar.com/mutual-fund-navs",
-  "fetchedAt": "2026-10-15T21:22:43.725Z",
+  "fetchedAt": "2026-10-16T21:07:56.278Z",
   "funds": [
     {
       "id": "csby",
@@ -12,8 +12,8 @@
       "minSip": 1000,
       "riskLevel": "High",
       "parValue": 10,
-      "nav": 9.96,
-      "navAsOf": "2026-10-07",
+      "nav": 9.99,
+      "navAsOf": "2026-10-08",
       "weeklyNav": 10.01,
       "weeklyNavAsOf": "2026-10-02",
       "monthlyNav": 10.09,
@@ -36,8 +36,8 @@
           "nav": 10.01
         },
         {
-          "date": "2026-10-07",
-          "nav": 9.96
+          "date": "2026-10-08",
+          "nav": 9.99
         }
       ],
       "source": "ShareSansar via yonepse",
@@ -53,10 +53,10 @@
       "minSip": 1000,
       "riskLevel": "High",
       "parValue": 10,
-      "nav": 9.79,
-      "navAsOf": "2026-10-11",
-      "weeklyNav": 9.77,
-      "weeklyNavAsOf": "2026-10-02",
+      "nav": 9.8,
+      "navAsOf": "2026-10-13",
+      "weeklyNav": 9.79,
+      "weeklyNavAsOf": "2026-10-09",
       "monthlyNav": 9.82,
       "monthlyNavAsOf": null,
       "fundSize": 715566460,
@@ -73,12 +73,12 @@
           "nav": 9.82
         },
         {
-          "date": "2026-10-02",
-          "nav": 9.77
+          "date": "2026-10-09",
+          "nav": 9.79
         },
         {
-          "date": "2026-10-11",
-          "nav": 9.79
+          "date": "2026-10-13",
+          "nav": 9.8
         }
       ],
       "source": "ShareSansar via yonepse",
@@ -94,10 +94,10 @@
       "minSip": 1000,
       "riskLevel": "Medium",
       "parValue": 10,
-      "nav": 11.05,
-      "navAsOf": "2026-10-08",
-      "weeklyNav": 11.06,
-      "weeklyNavAsOf": "2026-10-02",
+      "nav": 11.31,
+      "navAsOf": "2026-10-14",
+      "weeklyNav": 11.1,
+      "weeklyNavAsOf": "2026-10-09",
       "monthlyNav": 11.2,
       "monthlyNavAsOf": null,
       "fundSize": 1279568510,
@@ -114,12 +114,12 @@
           "nav": 11.2
         },
         {
-          "date": "2026-10-02",
-          "nav": 11.06
+          "date": "2026-10-09",
+          "nav": 11.1
         },
         {
-          "date": "2026-10-08",
-          "nav": 11.05
+          "date": "2026-10-14",
+          "nav": 11.31
         }
       ],
       "source": "ShareSansar via yonepse",
@@ -135,8 +135,8 @@
       "minSip": 1000,
       "riskLevel": "High",
       "parValue": 10,
-      "nav": 11.47,
-      "navAsOf": "2026-10-08",
+      "nav": 11.66,
+      "navAsOf": "2026-10-14",
       "weeklyNav": 11.51,
       "weeklyNavAsOf": "2026-10-02",
       "monthlyNav": 11.68,
@@ -159,8 +159,8 @@
           "nav": 11.51
         },
         {
-          "date": "2026-10-08",
-          "nav": 11.47
+          "date": "2026-10-14",
+          "nav": 11.66
         }
       ],
       "source": "ShareSansar via yonepse",
@@ -258,10 +258,10 @@
       "minSip": 1000,
       "riskLevel": "High",
       "parValue": 10,
-      "nav": 10.06,
-      "navAsOf": "2026-10-08",
-      "weeklyNav": 10.05,
-      "weeklyNavAsOf": "2026-10-02",
+      "nav": 10.31,
+      "navAsOf": "2026-10-15",
+      "weeklyNav": 10.11,
+      "weeklyNavAsOf": "2026-10-09",
       "monthlyNav": 10.11,
       "monthlyNavAsOf": null,
       "fundSize": 11288455060,
@@ -278,12 +278,12 @@
           "nav": 10.11
         },
         {
-          "date": "2026-10-02",
-          "nav": 10.05
+          "date": "2026-10-09",
+          "nav": 10.11
         },
         {
-          "date": "2026-10-08",
-          "nav": 10.06
+          "date": "2026-10-15",
+          "nav": 10.31
         }
       ],
       "source": "ShareSansar via yonepse",
@@ -299,10 +299,10 @@
       "minSip": 500,
       "riskLevel": "Low",
       "parValue": 10,
-      "nav": 9.8,
-      "navAsOf": "2026-10-08",
-      "weeklyNav": 9.8,
-      "weeklyNavAsOf": "2026-10-02",
+      "nav": 9.96,
+      "navAsOf": "2026-10-15",
+      "weeklyNav": 9.83,
+      "weeklyNavAsOf": "2026-10-09",
       "monthlyNav": 9.86,
       "monthlyNavAsOf": null,
       "fundSize": 2262851350,
@@ -319,12 +319,12 @@
           "nav": 9.86
         },
         {
-          "date": "2026-10-02",
-          "nav": 9.8
+          "date": "2026-10-09",
+          "nav": 9.83
         },
         {
-          "date": "2026-10-08",
-          "nav": 9.8
+          "date": "2026-10-15",
+          "nav": 9.96
         }
       ],
       "source": "ShareSansar via yonepse",
@@ -340,10 +340,10 @@
       "minSip": 1000,
       "riskLevel": "High",
       "parValue": 10,
-      "nav": 9.59,
-      "navAsOf": "2026-10-08",
-      "weeklyNav": 9.57,
-      "weeklyNavAsOf": "2026-10-02",
+      "nav": 9.86,
+      "navAsOf": "2026-10-15",
+      "weeklyNav": 9.66,
+      "weeklyNavAsOf": "2026-10-09",
       "monthlyNav": 9.69,
       "monthlyNavAsOf": null,
       "fundSize": 769049920,
@@ -360,12 +360,12 @@
           "nav": 9.69
         },
         {
-          "date": "2026-10-02",
-          "nav": 9.57
+          "date": "2026-10-09",
+          "nav": 9.66
         },
         {
-          "date": "2026-10-08",
-          "nav": 9.59
+          "date": "2026-10-15",
+          "nav": 9.86
         }
       ],
       "source": "ShareSansar via yonepse",
@@ -381,8 +381,8 @@
       "minSip": 1000,
       "riskLevel": "High",
       "parValue": 10,
-      "nav": 10.06,
-      "navAsOf": "2026-10-08",
+      "nav": 10.11,
+      "navAsOf": "2026-10-11",
       "weeklyNav": 10.07,
       "weeklyNavAsOf": "2026-10-02",
       "monthlyNav": 10.03,
@@ -405,8 +405,8 @@
           "nav": 10.07
         },
         {
-          "date": "2026-10-08",
-          "nav": 10.06
+          "date": "2026-10-11",
+          "nav": 10.11
         }
       ],
       "source": "ShareSansar via yonepse",
@@ -422,8 +422,8 @@
       "minSip": 1000,
       "riskLevel": "High",
       "parValue": 10,
-      "nav": 11.27,
-      "navAsOf": "2026-10-04",
+      "nav": 11.49,
+      "navAsOf": "2026-10-13",
       "weeklyNav": 11.27,
       "weeklyNavAsOf": "2026-10-02",
       "monthlyNav": 11.16,
@@ -446,8 +446,8 @@
           "nav": 11.27
         },
         {
-          "date": "2026-10-04",
-          "nav": 11.27
+          "date": "2026-10-13",
+          "nav": 11.49
         }
       ],
       "source": "ShareSansar via yonepse",
@@ -463,10 +463,10 @@
       "minSip": 1000,
       "riskLevel": "High",
       "parValue": 10,
-      "nav": 10.33,
-      "navAsOf": "2026-10-08",
-      "weeklyNav": 10.35,
-      "weeklyNavAsOf": "2026-10-02",
+      "nav": 10.51,
+      "navAsOf": "2026-10-14",
+      "weeklyNav": 10.37,
+      "weeklyNavAsOf": "2026-10-09",
       "monthlyNav": 10.36,
       "monthlyNavAsOf": null,
       "fundSize": 525699160,
@@ -483,12 +483,12 @@
           "nav": 10.36
         },
         {
-          "date": "2026-10-02",
-          "nav": 10.35
+          "date": "2026-10-09",
+          "nav": 10.37
         },
         {
-          "date": "2026-10-08",
-          "nav": 10.33
+          "date": "2026-10-14",
+          "nav": 10.51
         }
       ],
       "source": "ShareSansar via yonepse",
@@ -504,8 +504,8 @@
       "minSip": 1000,
       "riskLevel": "Medium",
       "parValue": 10,
-      "nav": 9.88,
-      "navAsOf": "2026-10-08",
+      "nav": 9.94,
+      "navAsOf": "2026-10-13",
       "weeklyNav": 9.91,
       "weeklyNavAsOf": "2026-10-02",
       "monthlyNav": 9.97,
@@ -528,8 +528,8 @@
           "nav": 9.91
         },
         {
-          "date": "2026-10-08",
-          "nav": 9.88
+          "date": "2026-10-13",
+          "nav": 9.94
         }
       ],
       "source": "ShareSansar via yonepse",
@@ -545,8 +545,8 @@
       "minSip": 1000,
       "riskLevel": "High",
       "parValue": 10,
-      "nav": 10.75,
-      "navAsOf": "2026-10-08",
+      "nav": 10.98,
+      "navAsOf": "2026-10-15",
       "weeklyNav": 10.74,
       "weeklyNavAsOf": "2026-10-02",
       "monthlyNav": 10.75,
@@ -569,8 +569,8 @@
           "nav": 10.74
         },
         {
-          "date": "2026-10-08",
-          "nav": 10.75
+          "date": "2026-10-15",
+          "nav": 10.98
         }
       ],
       "source": "ShareSansar via yonepse",
