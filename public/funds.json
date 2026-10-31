@@ -1,7 +1,7 @@
 {
   "source": "ShareSansar via yonepse",
   "sourceUrl": "https://www.sharesansar.com/mutual-fund-navs",
-  "fetchedAt": "2026-10-30T22:19:25.950Z",
+  "fetchedAt": "2026-10-31T21:33:32.234Z",
   "funds": [
     {
       "id": "csby",
@@ -139,7 +139,7 @@
       "navAsOf": "2026-10-28",
       "weeklyNav": 11.51,
       "weeklyNavAsOf": "2026-10-02",
-      "monthlyNav": 11.68,
+      "monthlyNav": 11.7,
       "monthlyNavAsOf": null,
       "fundSize": 361361300,
       "returns": {
@@ -152,7 +152,7 @@
       "navHistory": [
         {
           "date": "monthly",
-          "nav": 11.68
+          "nav": 11.7
         },
         {
           "date": "2026-10-02",
