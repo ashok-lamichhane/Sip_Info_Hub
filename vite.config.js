@@ -1,24 +1,34 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 
-export default defineConfig({
-  plugins: [react()],
-  server: {
-    proxy: {
-      "/api/sharesansar-omf": {
-        target: "https://www.sharesansar.com",
-        changeOrigin: true,
-        rewrite: () =>
-          "/mutual-fund-navs?type=2&draw=1&start=0&length=100&search%5Bvalue%5D=&search%5Bregex%5D=false",
-        configure: (proxy) => {
-          proxy.on("proxyReq", (proxyReq) => {
-            proxyReq.setHeader("X-Requested-With", "XMLHttpRequest");
-            proxyReq.setHeader("Accept", "application/json, text/javascript, */*; q=0.01");
-            proxyReq.setHeader("Referer", "https://www.sharesansar.com/mutual-fund-navs");
-            proxyReq.setHeader("User-Agent", "SIP-Info-Hub/1.0");
-          });
-        },
-      },
-    },
+// GitHub Pages cannot send custom HTTP headers, so the Content Security Policy
+// is added as a <meta> tag in production builds only (the dev server needs
+// inline scripts for hot reload). frame-ancestors cannot be set this way.
+const CSP = [
+  "default-src 'self'",
+  "script-src 'self'",
+  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+  "font-src https://fonts.gstatic.com",
+  "img-src 'self' data:",
+  "connect-src 'self' https://shubhamnpk.github.io",
+  "base-uri 'self'",
+  "form-action 'none'",
+  "object-src 'none'",
+  "upgrade-insecure-requests",
+].join("; ");
+
+const cspPlugin = {
+  name: "inject-csp",
+  apply: "build",
+  transformIndexHtml(html) {
+    return html.replace(
+      "<meta charset=\"UTF-8\" />",
+      `<meta charset="UTF-8" />\n    <meta http-equiv="Content-Security-Policy" content="${CSP}" />`
+    );
   },
+};
+
+export default defineConfig({
+  plugins: [react(), cspPlugin],
+  build: { sourcemap: false },
 });
