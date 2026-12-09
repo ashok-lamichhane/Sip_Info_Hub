@@ -97,7 +97,7 @@ export default function App() {
 
         <div className="border-t" style={{ borderColor: "rgba(255,255,255,0.08)" }}>
           <div className="shell flex flex-col items-center justify-between gap-2 py-5 text-xs sm:flex-row">
-            <p>© 2026 SIP Info Hub · Made with care in Nepal by Tech Tips Hub</p>
+            <p>© 2026 SIP Info Hub · Made by Tech Tips Hub</p>
             <p>Educational use only · Not investment advice</p>
           </div>
         </div>
