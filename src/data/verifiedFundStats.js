@@ -90,8 +90,18 @@ export function setDividendOverlay(byTicker, sources = {}, updatedAt = null) {
   runtimeDividendsUpdatedAt = updatedAt;
 }
 
+/** Only plain https:// links are used, so a bad data file can't inject a javascript: URL. */
+function safeHttpsUrl(value) {
+  try {
+    const u = new URL(String(value));
+    return u.protocol === "https:" ? u.href : null;
+  } catch {
+    return null;
+  }
+}
+
 export function getDividendSource(ticker) {
-  return runtimeDividendSources?.[String(ticker || "").toUpperCase()] || null;
+  return safeHttpsUrl(runtimeDividendSources?.[String(ticker || "").toUpperCase()]);
 }
 
 export function getDividendsUpdatedAt() {
