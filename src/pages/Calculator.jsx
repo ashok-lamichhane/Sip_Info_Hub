@@ -1,172 +1,151 @@
-import React, { useMemo, useState } from "react";
-import { Link } from "react-router-dom";
-import { fmtNPR } from "../utils/sipCalc";
-import useFundData from "../hooks/useFundData";
-import { totalAverageReturn } from "../utils/nepaliFiscal";
+import React, { useState } from "react";
+import ProjectionInputs from "../components/ProjectionInputs";
+import Disclaimer from "../components/Disclaimer";
+import PageHero from "../components/PageHero";
+import Bars3D from "../components/Bars3D";
+import Tilt from "../components/Tilt";
+import {
+  sipFutureValue,
+  sipRequiredMonthly,
+  sipYearlyBreakdown,
+  fmtNPR,
+  clampNum,
+} from "../utils/sipCalc";
 
-const RISK_TO_TYPE = {
-  Low: ["Debt"],
-  Medium: ["Balanced", "Debt"],
-  High: ["Equity", "Balanced"],
-};
+const COMPARE_RATES = [4, 8, 12];
 
 export default function Calculator() {
-  const [goalAmount, setGoalAmount] = useState(1000000);
+  const [mode, setMode] = useState("grow");
+  const [monthly, setMonthly] = useState(1000);
+  const [goal, setGoal] = useState(1000000);
   const [years, setYears] = useState(10);
-  const [risk, setRisk] = useState("Medium");
-  const { funds, loading, sourceLabel } = useFundData();
+  const [rate, setRate] = useState(8);
 
-  const eligibleTypes = RISK_TO_TYPE[risk];
-  const candidates = useMemo(
-    () => funds.filter((f) => eligibleTypes.includes(f.type)),
-    [funds, eligibleTypes]
-  );
+  const m = clampNum(monthly, 0, 10_000_000, 0);
+  const g = clampNum(goal, 0, 1_000_000_000, 0);
+  const r = clampNum(rate, 0, 30, 0);
+  const months = years * 12;
 
-  const recommendations = useMemo(() => {
-    const safeYears = Math.max(1, Math.min(50, Math.round(Number(years)) || 1));
-    const months = safeYears * 12;
-
-    return candidates
-      .map((f) => {
-        const rate = totalAverageReturn(f);
-        if (rate == null) {
-          return { fund: f, rate: null, requiredMonthly: null };
-        }
-        const r = rate / 100 / 12;
-        const factor = r === 0 ? months : ((Math.pow(1 + r, months) - 1) / r) * (1 + r);
-        const requiredMonthly = goalAmount / factor;
-        const totalInvested = requiredMonthly * months;
-        return { fund: f, rate, requiredMonthly, totalInvested };
-      })
-      .sort((a, b) => {
-        if (a.requiredMonthly == null && b.requiredMonthly == null) {
-          return a.fund.name.localeCompare(b.fund.name);
-        }
-        if (a.requiredMonthly == null) return 1;
-        if (b.requiredMonthly == null) return -1;
-        return a.requiredMonthly - b.requiredMonthly;
-      });
-  }, [candidates, goalAmount, years]);
-
-  const displayYears = Math.max(1, Math.min(50, Math.round(Number(years)) || 1));
+  const value = sipFutureValue(m, r, months);
+  const invested = m * months;
+  const required = sipRequiredMonthly(g, r, months);
+  const step = Math.max(1, Math.ceil(years / 10));
+  const rows = sipYearlyBreakdown(m, r, years)
+    .filter((row) => row.year === years || row.year % step === 0)
+    .map((row) => ({ label: `Yr ${row.year}`, invested: row.invested, value: row.value }));
+  const growthShare = value > 0 ? Math.round(((value - invested) / value) * 100) : 0;
 
   return (
-    <div className="page-shell max-w-4xl animate-fadeUp">
-      <div>
-        <p className="section-label">Goal-based planning</p>
-        <h1 className="mt-2 font-display text-3xl tracking-tight text-ink-950 sm:text-4xl">
-          Goal Calculator
-        </h1>
-        <p className="mt-2 text-sm leading-relaxed text-slate-600 sm:text-base">
-          Uses each fund’s total average return till now from {sourceLabel}. Funds without a
-          verified return show N/A.
-        </p>
-      </div>
+    <>
+      <PageHero eyebrow="Calculator" title="SIP calculator">
+        <p>See how regular monthly investing adds up, or how much you’d need to save each month to reach a goal.</p>
+      </PageHero>
 
-      <div className="surface-card grid gap-5 p-5 sm:grid-cols-3 sm:p-6">
-        <label className="text-sm">
-          <span className="section-label mb-1.5 block">Goal amount (Rs.)</span>
-          <input
-            type="number"
-            min="10000"
-            step="1000"
-            value={goalAmount}
-            onChange={(e) => setGoalAmount(Number(e.target.value))}
-            className="input-field font-mono"
-          />
-        </label>
-        <label className="text-sm">
-          <span className="section-label mb-1.5 block">Time horizon (years)</span>
-          <input
-            type="number"
-            min="1"
-            max="50"
-            step="1"
-            value={years}
-            onChange={(e) => setYears(e.target.value === "" ? "" : Number(e.target.value))}
-            className="input-field font-mono"
-            required
-          />
-        </label>
-        <label className="text-sm">
-          <span className="section-label mb-1.5 block">Risk appetite</span>
-          <select
-            value={risk}
-            onChange={(e) => setRisk(e.target.value)}
-            className="input-field"
-          >
-            <option value="Low">Low — capital preservation</option>
-            <option value="Medium">Medium — balanced growth</option>
-            <option value="High">High — maximize growth</option>
-          </select>
-        </label>
-      </div>
-
-      <div className="space-y-3">
-        <h2 className="font-display text-xl text-ink-950">
-          To reach {fmtNPR(goalAmount)} in {displayYears} years
-        </h2>
-        {loading ? (
-          <div className="surface-card border-dashed p-5 text-sm text-slate-600">
-            Loading verified fund data…
-          </div>
-        ) : null}
-        {!loading && recommendations.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-brand-300/60 bg-brand-50/50 p-8 text-center text-sm text-slate-600">
-            No funds match this risk profile right now. Try a different risk level.
-          </div>
-        ) : null}
-        {recommendations.map(({ fund, rate, requiredMonthly, totalInvested }, i) => (
-          <div
-            key={fund.id}
-            className={
-              "grid items-center gap-3 rounded-2xl border p-4 transition sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_auto] sm:gap-4 sm:p-5 " +
-              (i === 0 && requiredMonthly != null
-                ? "border-gold-500/50 bg-gradient-to-r from-gold-400/15 via-white to-brand-50 shadow-soft ring-1 ring-gold-400/20"
-                : "border-brand-900/10 bg-white/80 hover:border-brand-300 hover:shadow-soft")
-            }
-          >
+      <div className="page -mt-16">
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)] xl:gap-8">
+          <section className="card flex flex-col gap-5" aria-label="Inputs">
+            <div className="segmented self-start" role="group" aria-label="Calculator mode">
+              <button type="button" aria-pressed={mode === "grow"} onClick={() => setMode("grow")}>How much will I have?</button>
+              <button type="button" aria-pressed={mode === "goal"} onClick={() => setMode("goal")}>How much to save?</button>
+            </div>
+            {mode === "grow" ? (
+              <ProjectionInputs stacked monthly={monthly} setMonthly={setMonthly} years={years} setYears={setYears} rate={rate} setRate={setRate} />
+            ) : (
+              <ProjectionInputs stacked monthlyLabel="Goal amount (Rs.)" monthly={goal} setMonthly={setGoal} years={years} setYears={setYears} rate={rate} setRate={setRate} />
+            )}
             <div>
-              {i === 0 && requiredMonthly != null && (
-                <div className="mb-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-gold-600">
-                  Lowest monthly SIP
-                </div>
-              )}
-              <Link
-                to={`/fund/${fund.id}`}
-                className="font-semibold text-ink-950 transition hover:text-brand-700"
-              >
-                {fund.name}
-              </Link>
-              <div className="mt-0.5 text-xs text-slate-500">
-                {fund.type} ·{" "}
-                {rate == null ? "return N/A" : `total average ${rate}% p.a.`} · min SIP{" "}
-                {fmtNPR(fund.minSip)}
-                {fund.nav != null ? ` · NAV ${Number(fund.nav).toFixed(2)}` : ""}
+              <p className="field-label">Quick picks</p>
+              <div className="flex flex-wrap gap-2" role="group" aria-label={mode === "grow" ? "Monthly amount presets" : "Goal presets"}>
+                {(mode === "grow" ? [500, 1000, 2500, 5000, 10000] : [500000, 1000000, 2500000, 5000000]).map((v) => {
+                  const cur = mode === "grow" ? m : g;
+                  return (
+                    <button key={v} type="button" className="chip" aria-pressed={cur === v} onClick={() => (mode === "grow" ? setMonthly(v) : setGoal(v))}>
+                      {fmtNPR(v)}
+                    </button>
+                  );
+                })}
               </div>
             </div>
-            <div className="sm:text-center">
-              <div className="font-mono text-lg font-semibold text-ink-950">
-                {totalInvested == null ? "N/A" : fmtNPR(totalInvested)}
-              </div>
-              <div className="text-xs font-medium text-slate-500">total invested</div>
-            </div>
-            <div className="text-right">
-              <div className="font-mono text-xl font-semibold text-ink-950">
-                {requiredMonthly == null ? "N/A" : fmtNPR(requiredMonthly)}
-              </div>
-              <div className="text-xs font-medium text-slate-500">
-                {requiredMonthly == null ? "no verified return" : "per month"}
-              </div>
-            </div>
-          </div>
-        ))}
-      </div>
+            <p className="text-xs muted">
+              How it’s calculated: each instalment is invested at the start of the month and grows at the yearly
+              rate ÷ 12 per month: value = P × ((1 + r)ⁿ − 1) ÷ r × (1 + r). Exit loads, fees already in the NAV,
+              and tax are not deducted. Real fund returns are not steady.
+            </p>
+          </section>
 
-      <p className="text-xs leading-relaxed text-slate-500">
-        Monthly amounts use each fund’s total average return till now. These are estimates, not
-        guarantees.
-      </p>
-    </div>
+          <section className="hero rounded-2xl p-5 sm:p-7" aria-live="polite" aria-label="Result">
+            {mode === "grow" ? (
+              <>
+                <p className="text-sm">Investing {fmtNPR(m)} a month for {years} years at {r}% a year</p>
+                <p className="mt-1 font-display text-4xl font-semibold tabular sm:text-5xl">
+                  <span className="text-gradient">{fmtNPR(value)}</span>
+                </p>
+                <div className="mt-4 grid grid-cols-3 gap-2 sm:gap-3">
+                  <div className="card-glass !p-3">
+                    <p className="text-[11px] uppercase tracking-wide">You put in</p>
+                    <p className="text-sm font-bold text-white tabular sm:text-base">{fmtNPR(invested)}</p>
+                  </div>
+                  <div className="card-glass !p-3">
+                    <p className="text-[11px] uppercase tracking-wide">Growth</p>
+                    <p className="text-sm font-bold tabular sm:text-base" style={{ color: "#fde68a" }}>{fmtNPR(value - invested)}</p>
+                  </div>
+                  <div className="card-glass !p-3">
+                    <p className="text-[11px] uppercase tracking-wide">Growth share</p>
+                    <p className="text-sm font-bold text-white tabular sm:text-base">{growthShare}%</p>
+                  </div>
+                </div>
+                <div className="mt-6">
+                  <Bars3D rows={rows} height={240} dark caption="Year by year, at the rate you chose." />
+                </div>
+              </>
+            ) : (
+              <>
+                <p className="text-sm">To reach {fmtNPR(g)} in {years} years at {r}% a year, save about</p>
+                <p className="mt-1 font-display text-4xl font-semibold tabular sm:text-5xl">
+                  <span className="text-gradient">{required == null ? "—" : fmtNPR(required)}</span>
+                  <span className="ml-2 text-lg text-white">/ month</span>
+                </p>
+                <p className="mt-3 text-sm">Total you put in: {required == null ? "—" : fmtNPR(required * months)}.</p>
+                {required != null ? (
+                  <div className="mt-6">
+                    <Bars3D
+                      rows={sipYearlyBreakdown(required, r, years)
+                        .filter((row) => row.year === years || row.year % step === 0)
+                        .map((row) => ({ label: `Yr ${row.year}`, invested: row.invested, value: row.value }))}
+                      height={240}
+                      dark
+                      caption="How the goal builds up."
+                    />
+                  </div>
+                ) : null}
+              </>
+            )}
+          </section>
+        </div>
+
+        <section aria-labelledby="compare-title">
+          <h2 id="compare-title" className="h2">Same plan, different returns</h2>
+          <p className="mt-1 text-sm muted">Nobody knows future returns. Comparing a few rates shows how much the outcome depends on them.</p>
+          <ul className="mt-4 grid gap-4 sm:grid-cols-3">
+            {COMPARE_RATES.map((cr, i) => (
+              <li key={cr}>
+                <Tilt className="card relative h-full overflow-hidden" max={8}>
+                  <span className="absolute inset-x-0 top-0 h-1" style={{ background: ["#38bdf8", "#14b8a6", "#e8b84a"][i] }} aria-hidden="true" />
+                  <div className="tilt-inner">
+                    <p className="stat-label">At {cr}% a year</p>
+                    <p className="mt-1 font-display text-3xl font-semibold tabular">
+                      {mode === "grow" ? fmtNPR(sipFutureValue(m, cr, months)) : fmtNPR(sipRequiredMonthly(g, cr, months))}
+                    </p>
+                    <p className="stat-sub">{mode === "grow" ? `value after ${years} years` : "needed per month"}</p>
+                  </div>
+                </Tilt>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <Disclaimer />
+      </div>
+    </>
   );
 }

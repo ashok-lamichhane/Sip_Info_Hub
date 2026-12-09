@@ -1,7 +1,7 @@
 {
   "source": "ShareSansar via yonepse",
   "sourceUrl": "https://www.sharesansar.com/mutual-fund-navs",
-  "fetchedAt": "2026-12-09T03:44:35.895Z",
+  "fetchedAt": "2026-12-09T14:53:02.394Z",
   "funds": [
     {
       "id": "csby",
@@ -9,8 +9,8 @@
       "ticker": "CSBY",
       "amc": "Citizens Capital Ltd.",
       "type": "Equity",
-      "minSip": 1000,
-      "riskLevel": "High",
+      "minSip": null,
+      "risk": "Higher",
       "parValue": 10,
       "nav": 10.15,
       "navAsOf": "2026-10-15",
@@ -19,30 +19,8 @@
       "monthlyNav": 10.17,
       "monthlyNavAsOf": null,
       "fundSize": 713495780,
-      "returns": {
-        "1y": null,
-        "3y": null,
-        "5y": null
-      },
-      "dividendHistory": [],
-      "expenseRatio": null,
-      "navHistory": [
-        {
-          "date": "monthly",
-          "nav": 10.17
-        },
-        {
-          "date": "2026-10-02",
-          "nav": 10.01
-        },
-        {
-          "date": "2026-10-15",
-          "nav": 10.15
-        }
-      ],
       "source": "ShareSansar via yonepse",
-      "sourceUrl": "https://www.sharesansar.com/mutual-fund-navs",
-      "notes": "NAV from ShareSansar open-end mutual fund feed (AMC-reported). Returns and dividends are N/A until verified."
+      "sourceUrl": "https://www.sharesansar.com/mutual-fund-navs"
     },
     {
       "id": "gsya",
@@ -50,8 +28,8 @@
       "ticker": "GSYA",
       "amc": "Garima Capital Ltd.",
       "type": "Equity",
-      "minSip": 1000,
-      "riskLevel": "High",
+      "minSip": null,
+      "risk": "Higher",
       "parValue": 10,
       "nav": 10.21,
       "navAsOf": "2026-10-31",
@@ -60,30 +38,8 @@
       "monthlyNav": 9.94,
       "monthlyNavAsOf": null,
       "fundSize": 715658610,
-      "returns": {
-        "1y": null,
-        "3y": null,
-        "5y": null
-      },
-      "dividendHistory": [],
-      "expenseRatio": null,
-      "navHistory": [
-        {
-          "date": "monthly",
-          "nav": 9.94
-        },
-        {
-          "date": "2026-10-09",
-          "nav": 9.79
-        },
-        {
-          "date": "2026-10-31",
-          "nav": 10.21
-        }
-      ],
       "source": "ShareSansar via yonepse",
-      "sourceUrl": "https://www.sharesansar.com/mutual-fund-navs",
-      "notes": "NAV from ShareSansar open-end mutual fund feed (AMC-reported). Returns and dividends are N/A until verified."
+      "sourceUrl": "https://www.sharesansar.com/mutual-fund-navs"
     },
     {
       "id": "ksly",
@@ -91,8 +47,8 @@
       "ticker": "KSLY",
       "amc": "Kumari Capital Ltd.",
       "type": "Balanced",
-      "minSip": 1000,
-      "riskLevel": "Medium",
+      "minSip": null,
+      "risk": "Medium",
       "parValue": 10,
       "nav": 11.32,
       "navAsOf": "2026-11-04",
@@ -101,30 +57,8 @@
       "monthlyNav": 11.38,
       "monthlyNavAsOf": null,
       "fundSize": 1354989360,
-      "returns": {
-        "1y": null,
-        "3y": null,
-        "5y": null
-      },
-      "dividendHistory": [],
-      "expenseRatio": null,
-      "navHistory": [
-        {
-          "date": "monthly",
-          "nav": 11.38
-        },
-        {
-          "date": "2026-10-23",
-          "nav": 11.38
-        },
-        {
-          "date": "2026-11-04",
-          "nav": 11.32
-        }
-      ],
       "source": "ShareSansar via yonepse",
-      "sourceUrl": "https://www.sharesansar.com/mutual-fund-navs",
-      "notes": "NAV from ShareSansar open-end mutual fund feed (AMC-reported). Returns and dividends are N/A until verified."
+      "sourceUrl": "https://www.sharesansar.com/mutual-fund-navs"
     },
     {
       "id": "msip",
@@ -133,7 +67,7 @@
       "amc": "Machhapuchchhre Capital Ltd.",
       "type": "Equity",
       "minSip": 1000,
-      "riskLevel": "High",
+      "risk": "Higher",
       "parValue": 10,
       "nav": 11.81,
       "navAsOf": "2026-11-03",
@@ -142,30 +76,8 @@
       "monthlyNav": 11.7,
       "monthlyNavAsOf": null,
       "fundSize": 369756580,
-      "returns": {
-        "1y": null,
-        "3y": null,
-        "5y": null
-      },
-      "dividendHistory": [],
-      "expenseRatio": null,
-      "navHistory": [
-        {
-          "date": "monthly",
-          "nav": 11.7
-        },
-        {
-          "date": "2026-10-02",
-          "nav": 11.51
-        },
-        {
-          "date": "2026-11-03",
-          "nav": 11.81
-        }
-      ],
       "source": "ShareSansar via yonepse",
-      "sourceUrl": "https://www.sharesansar.com/mutual-fund-navs",
-      "notes": "NAV from ShareSansar open-end mutual fund feed (AMC-reported). Returns and dividends are N/A until verified."
+      "sourceUrl": "https://www.sharesansar.com/mutual-fund-navs"
     },
     {
       "id": "nfcf",
@@ -173,8 +85,8 @@
       "ticker": "NFCF",
       "amc": "Nabil Investment Banking Ltd.",
       "type": "Equity",
-      "minSip": 1000,
-      "riskLevel": "High",
+      "minSip": null,
+      "risk": "Higher",
       "parValue": 10,
       "nav": 10.38,
       "navAsOf": "2026-11-04",
@@ -183,39 +95,17 @@
       "monthlyNav": 10.34,
       "monthlyNavAsOf": null,
       "fundSize": 3042605760,
-      "returns": {
-        "1y": null,
-        "3y": null,
-        "5y": null
-      },
-      "dividendHistory": [],
-      "expenseRatio": null,
-      "navHistory": [
-        {
-          "date": "monthly",
-          "nav": 10.34
-        },
-        {
-          "date": "2026-10-02",
-          "nav": 10.2
-        },
-        {
-          "date": "2026-11-04",
-          "nav": 10.38
-        }
-      ],
       "source": "ShareSansar via yonepse",
-      "sourceUrl": "https://www.sharesansar.com/mutual-fund-navs",
-      "notes": "NAV from ShareSansar open-end mutual fund feed (AMC-reported). Returns and dividends are N/A until verified."
+      "sourceUrl": "https://www.sharesansar.com/mutual-fund-navs"
     },
     {
       "id": "ni31",
       "name": "NI 31",
       "ticker": "NI31",
-      "amc": "NIC Asia Capital Ltd.",
+      "amc": "Nabil Investment Banking Ltd.",
       "type": "Equity",
-      "minSip": 1000,
-      "riskLevel": "High",
+      "minSip": null,
+      "risk": "Higher",
       "parValue": 10,
       "nav": 10.54,
       "navAsOf": "2026-11-04",
@@ -224,39 +114,17 @@
       "monthlyNav": 10.5,
       "monthlyNavAsOf": null,
       "fundSize": 498341710,
-      "returns": {
-        "1y": null,
-        "3y": null,
-        "5y": null
-      },
-      "dividendHistory": [],
-      "expenseRatio": null,
-      "navHistory": [
-        {
-          "date": "monthly",
-          "nav": 10.5
-        },
-        {
-          "date": "2026-10-02",
-          "nav": 10.34
-        },
-        {
-          "date": "2026-11-04",
-          "nav": 10.54
-        }
-      ],
       "source": "ShareSansar via yonepse",
-      "sourceUrl": "https://www.sharesansar.com/mutual-fund-navs",
-      "notes": "NAV from ShareSansar open-end mutual fund feed (AMC-reported). Returns and dividends are N/A until verified."
+      "sourceUrl": "https://www.sharesansar.com/mutual-fund-navs"
     },
     {
       "id": "niblsf",
       "name": "NIBL Sahabhagita Fund",
       "ticker": "NIBLSF",
-      "amc": "NIBL Capital Markets Ltd.",
+      "amc": "NIMB Ace Capital Ltd.",
       "type": "Equity",
-      "minSip": 1000,
-      "riskLevel": "High",
+      "minSip": null,
+      "risk": "Higher",
       "parValue": 10,
       "nav": 10.38,
       "navAsOf": "2026-11-04",
@@ -265,30 +133,8 @@
       "monthlyNav": 10.35,
       "monthlyNavAsOf": null,
       "fundSize": 11580906100,
-      "returns": {
-        "1y": null,
-        "3y": null,
-        "5y": null
-      },
-      "dividendHistory": [],
-      "expenseRatio": null,
-      "navHistory": [
-        {
-          "date": "monthly",
-          "nav": 10.35
-        },
-        {
-          "date": "2026-10-23",
-          "nav": 10.35
-        },
-        {
-          "date": "2026-11-04",
-          "nav": 10.38
-        }
-      ],
       "source": "ShareSansar via yonepse",
-      "sourceUrl": "https://www.sharesansar.com/mutual-fund-navs",
-      "notes": "NAV from ShareSansar open-end mutual fund feed (AMC-reported). Returns and dividends are N/A until verified."
+      "sourceUrl": "https://www.sharesansar.com/mutual-fund-navs"
     },
     {
       "id": "naddf",
@@ -296,8 +142,8 @@
       "ticker": "NADDF",
       "amc": "NIC Asia Capital Ltd.",
       "type": "Debt",
-      "minSip": 500,
-      "riskLevel": "Low",
+      "minSip": null,
+      "risk": "Lower",
       "parValue": 10,
       "nav": 9.99,
       "navAsOf": "2026-11-04",
@@ -306,30 +152,8 @@
       "monthlyNav": 9.97,
       "monthlyNavAsOf": null,
       "fundSize": 2318322500,
-      "returns": {
-        "1y": null,
-        "3y": null,
-        "5y": null
-      },
-      "dividendHistory": [],
-      "expenseRatio": null,
-      "navHistory": [
-        {
-          "date": "monthly",
-          "nav": 9.97
-        },
-        {
-          "date": "2026-10-23",
-          "nav": 9.97
-        },
-        {
-          "date": "2026-11-04",
-          "nav": 9.99
-        }
-      ],
       "source": "ShareSansar via yonepse",
-      "sourceUrl": "https://www.sharesansar.com/mutual-fund-navs",
-      "notes": "NAV from ShareSansar open-end mutual fund feed (AMC-reported). Returns and dividends are N/A until verified."
+      "sourceUrl": "https://www.sharesansar.com/mutual-fund-navs"
     },
     {
       "id": "elis",
@@ -337,8 +161,8 @@
       "ticker": "ELIS",
       "amc": "NIC Asia Capital Ltd.",
       "type": "Equity",
-      "minSip": 1000,
-      "riskLevel": "High",
+      "minSip": null,
+      "risk": "Higher",
       "parValue": 10,
       "nav": 9.98,
       "navAsOf": "2026-11-04",
@@ -347,30 +171,8 @@
       "monthlyNav": 9.88,
       "monthlyNavAsOf": null,
       "fundSize": 781666560,
-      "returns": {
-        "1y": null,
-        "3y": null,
-        "5y": null
-      },
-      "dividendHistory": [],
-      "expenseRatio": null,
-      "navHistory": [
-        {
-          "date": "monthly",
-          "nav": 9.88
-        },
-        {
-          "date": "2026-10-23",
-          "nav": 9.88
-        },
-        {
-          "date": "2026-11-04",
-          "nav": 9.98
-        }
-      ],
       "source": "ShareSansar via yonepse",
-      "sourceUrl": "https://www.sharesansar.com/mutual-fund-navs",
-      "notes": "NAV from ShareSansar open-end mutual fund feed (AMC-reported). Returns and dividends are N/A until verified."
+      "sourceUrl": "https://www.sharesansar.com/mutual-fund-navs"
     },
     {
       "id": "nmbsbf",
@@ -378,8 +180,8 @@
       "ticker": "NMBSBF",
       "amc": "NMB Capital Ltd.",
       "type": "Equity",
-      "minSip": 1000,
-      "riskLevel": "High",
+      "minSip": null,
+      "risk": "Higher",
       "parValue": 10,
       "nav": 10.35,
       "navAsOf": "2026-11-04",
@@ -388,30 +190,8 @@
       "monthlyNav": 10.33,
       "monthlyNavAsOf": null,
       "fundSize": 5453429488,
-      "returns": {
-        "1y": null,
-        "3y": null,
-        "5y": null
-      },
-      "dividendHistory": [],
-      "expenseRatio": null,
-      "navHistory": [
-        {
-          "date": "monthly",
-          "nav": 10.33
-        },
-        {
-          "date": "2026-10-02",
-          "nav": 10.07
-        },
-        {
-          "date": "2026-11-04",
-          "nav": 10.35
-        }
-      ],
       "source": "ShareSansar via yonepse",
-      "sourceUrl": "https://www.sharesansar.com/mutual-fund-navs",
-      "notes": "NAV from ShareSansar open-end mutual fund feed (AMC-reported). Returns and dividends are N/A until verified."
+      "sourceUrl": "https://www.sharesansar.com/mutual-fund-navs"
     },
     {
       "id": "psis",
@@ -419,8 +199,8 @@
       "ticker": "PSIS",
       "amc": "Prabhu Capital Ltd.",
       "type": "Equity",
-      "minSip": 1000,
-      "riskLevel": "High",
+      "minSip": null,
+      "risk": "Higher",
       "parValue": 10,
       "nav": 11.71,
       "navAsOf": "2026-10-21",
@@ -429,30 +209,8 @@
       "monthlyNav": 11.71,
       "monthlyNavAsOf": null,
       "fundSize": 415001430,
-      "returns": {
-        "1y": null,
-        "3y": null,
-        "5y": null
-      },
-      "dividendHistory": [],
-      "expenseRatio": null,
-      "navHistory": [
-        {
-          "date": "monthly",
-          "nav": 11.71
-        },
-        {
-          "date": "2026-10-02",
-          "nav": 11.27
-        },
-        {
-          "date": "2026-10-21",
-          "nav": 11.71
-        }
-      ],
       "source": "ShareSansar via yonepse",
-      "sourceUrl": "https://www.sharesansar.com/mutual-fund-navs",
-      "notes": "NAV from ShareSansar open-end mutual fund feed (AMC-reported). Returns and dividends are N/A until verified."
+      "sourceUrl": "https://www.sharesansar.com/mutual-fund-navs"
     },
     {
       "id": "sff",
@@ -460,8 +218,8 @@
       "ticker": "SFF",
       "amc": "Sanima Capital Ltd.",
       "type": "Equity",
-      "minSip": 1000,
-      "riskLevel": "High",
+      "minSip": null,
+      "risk": "Higher",
       "parValue": 10,
       "nav": 10.67,
       "navAsOf": "2026-11-03",
@@ -470,39 +228,17 @@
       "monthlyNav": 10.58,
       "monthlyNavAsOf": null,
       "fundSize": 528368720,
-      "returns": {
-        "1y": null,
-        "3y": null,
-        "5y": null
-      },
-      "dividendHistory": [],
-      "expenseRatio": null,
-      "navHistory": [
-        {
-          "date": "monthly",
-          "nav": 10.58
-        },
-        {
-          "date": "2026-10-09",
-          "nav": 10.37
-        },
-        {
-          "date": "2026-11-03",
-          "nav": 10.67
-        }
-      ],
       "source": "ShareSansar via yonepse",
-      "sourceUrl": "https://www.sharesansar.com/mutual-fund-navs",
-      "notes": "NAV from ShareSansar open-end mutual fund feed (AMC-reported). Returns and dividends are N/A until verified."
+      "sourceUrl": "https://www.sharesansar.com/mutual-fund-navs"
     },
     {
       "id": "slk",
       "name": "Shubha Laxmi Kosh",
       "ticker": "SLK",
-      "amc": "Laxmi Capital Market Ltd.",
+      "amc": "Laxmi Sunrise Capital Ltd.",
       "type": "Balanced",
-      "minSip": 1000,
-      "riskLevel": "Medium",
+      "minSip": null,
+      "risk": "Medium",
       "parValue": 10,
       "nav": 10.12,
       "navAsOf": "2026-11-03",
@@ -511,30 +247,8 @@
       "monthlyNav": 10.06,
       "monthlyNavAsOf": null,
       "fundSize": 926965271,
-      "returns": {
-        "1y": null,
-        "3y": null,
-        "5y": null
-      },
-      "dividendHistory": [],
-      "expenseRatio": null,
-      "navHistory": [
-        {
-          "date": "monthly",
-          "nav": 10.06
-        },
-        {
-          "date": "2026-10-02",
-          "nav": 9.91
-        },
-        {
-          "date": "2026-11-03",
-          "nav": 10.12
-        }
-      ],
       "source": "ShareSansar via yonepse",
-      "sourceUrl": "https://www.sharesansar.com/mutual-fund-navs",
-      "notes": "NAV from ShareSansar open-end mutual fund feed (AMC-reported). Returns and dividends are N/A until verified."
+      "sourceUrl": "https://www.sharesansar.com/mutual-fund-navs"
     },
     {
       "id": "ssis",
@@ -543,7 +257,7 @@
       "amc": "Siddhartha Capital Ltd.",
       "type": "Equity",
       "minSip": 1000,
-      "riskLevel": "High",
+      "risk": "Higher",
       "parValue": 10,
       "nav": 11.09,
       "navAsOf": "2026-11-04",
@@ -552,30 +266,8 @@
       "monthlyNav": 11.03,
       "monthlyNavAsOf": null,
       "fundSize": 3396962565,
-      "returns": {
-        "1y": null,
-        "3y": null,
-        "5y": null
-      },
-      "dividendHistory": [],
-      "expenseRatio": null,
-      "navHistory": [
-        {
-          "date": "monthly",
-          "nav": 11.03
-        },
-        {
-          "date": "2026-10-23",
-          "nav": 11.03
-        },
-        {
-          "date": "2026-11-04",
-          "nav": 11.09
-        }
-      ],
       "source": "ShareSansar via yonepse",
-      "sourceUrl": "https://www.sharesansar.com/mutual-fund-navs",
-      "notes": "NAV from ShareSansar open-end mutual fund feed (AMC-reported). Returns and dividends are N/A until verified."
+      "sourceUrl": "https://www.sharesansar.com/mutual-fund-navs"
     }
   ]
 }
