@@ -1,0 +1,6 @@
+# Security contact for smartaichoice.me (SIP Info Hub, by Tech Tips Hub)
+Contact: https://github.com/ashok-lamichhane/Sip_Info_Hub/security/advisories/new
+Expires: 2027-12-09T00:00:00.000Z
+Preferred-Languages: en, ne
+Canonical: https://smartaichoice.me/.well-known/security.txt
+Policy: https://github.com/ashok-lamichhane/Sip_Info_Hub/blob/main/SECURITY.md

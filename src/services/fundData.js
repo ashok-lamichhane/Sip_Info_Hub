@@ -61,9 +61,9 @@ export function normalizeFund(raw) {
   return {
     id: ticker.toLowerCase(),
     ticker,
-    name: raw.name || raw.fund_name || ticker,
+    name: String(raw.name || raw.fund_name || ticker).slice(0, 120),
     amc: meta.amc || "Fund manager not recorded",
-    type,
+    type: String(type),
     risk: RISK_BY_TYPE[type] || "—",
     nav,
     navAsOf,
