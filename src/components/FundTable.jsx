@@ -1,187 +1,174 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import { fmtNPR } from "../utils/sipCalc";
-import { totalAverageReturn } from "../utils/nepaliFiscal";
+import { fmtNPR, fmtPct } from "../utils/sipCalc";
+import { daysOld, NAV_STALE_DAYS } from "../services/fundData";
 
-const typeStyles = {
-  Equity: { background: "#fffbeb", color: "#92400e", border: "#fcd34d" },
-  Debt: { background: "#f0f9ff", color: "#075985", border: "#7dd3fc" },
-  Balanced: { background: "#f0fdfa", color: "#115e59", border: "#5eead4" },
+const typeColors = {
+  Equity: { background: "#fef3c7", color: "#78350f" },
+  Balanced: { background: "#ccfbf1", color: "#134e4a" },
+  Debt: { background: "#e0f2fe", color: "#0c4a6e" },
 };
 
-function formatReturn(value) {
-  if (value == null || Number.isNaN(Number(value))) return "N/A";
-  const num = Number(value);
-  return `${num.toFixed(2)}%`;
+export function TypeBadge({ type }) {
+  return (
+    <span className="badge" style={typeColors[type] || { background: "#f1f5f9", color: "#334155" }}>
+      {type}
+    </span>
+  );
 }
 
-export default function FundTable({ funds, sortBy = "nav", sortDir = "desc", onSortChange }) {
+function NavCell({ fund }) {
+  const age = daysOld(fund.navAsOf);
+  const stale = age != null && age > NAV_STALE_DAYS;
+  return (
+    <>
+      <span className="font-bold tabular">{fund.nav.toFixed(2)}</span>
+      <span className={"block whitespace-nowrap text-xs " + (stale ? "font-semibold" : "")} style={{ color: stale ? "#92400e" : "#475569" }}>
+        {fund.navAsOf ? `as of ${fund.navAsOf}` : "date unknown"}
+      </span>
+    </>
+  );
+}
+
+function Missing({ children }) {
+  if (children) return <span className="text-xs muted">{children}</span>;
+  return (
+    <span className="muted" title="Not checked yet: ask the fund manager">
+      —<span className="sr-only">Not checked yet</span>
+    </span>
+  );
+}
+
+const COLUMNS = [
+  { key: "name", label: "Fund" },
+  { key: "type", label: "Type" },
+  { key: "nav", label: "NAV (Rs.)", numeric: true },
+  { key: "lastDividend", label: "Last dividend", numeric: true },
+  { key: "avgDividend", label: "Avg. dividend", numeric: true },
+  { key: "ongoingFee", label: "Yearly fee", numeric: true },
+  { key: "minSip", label: "Min. SIP", numeric: true },
+];
+
+export default function FundTable({ funds, sortBy, sortDir, onSort, seasonFy }) {
   if (!funds.length) {
     return (
-      <div className="surface-card p-10 text-center text-sm" style={{ color: "#475569" }}>
-        No funds match your filters. Try another search or fund type.
-      </div>
+      <div className="card text-center muted">No funds match your search. Try another name or type.</div>
     );
   }
 
-  const headers = [
-    { key: "fund", label: "Fund", align: "left" },
-    { key: "type", label: "Type", align: "left" },
-    { key: "nav", label: "NAV (Rs.)", align: "right", sortable: true },
-    { key: "1y", label: "Return", align: "right", sortable: true },
-    { key: "total", label: "Total Average", align: "right", sortable: true },
-    { key: "expense", label: "Expense Ratio", align: "right", sortable: true },
-    { key: "sip", label: "Min. SIP", align: "right", sortable: true },
-    { key: "risk", label: "Risk", align: "left", sortable: true },
-  ];
-
   return (
-    <div className="overflow-x-auto surface-card">
-      <table className="w-full text-sm">
-        <thead>
-          <tr style={{ background: "linear-gradient(90deg, #f0fdfa, #ffffff 50%, #fffbeb)" }}>
-            {headers.map((heading) => {
-              const active = heading.sortable && sortBy === heading.key;
-              return (
-                <th
-                  key={heading.key}
-                  className={
-                    "px-4 py-3.5 text-xs font-bold uppercase tracking-[0.12em] " +
-                    (heading.align === "right" ? "text-right" : "text-left")
-                  }
-                  style={{
-                    color: active ? "#0b1f1e" : "#0f766e",
-                    borderBottom: active ? "2px solid #0d9488" : "1px solid #ccfbf1",
-                    background: active ? "rgba(13, 148, 136, 0.08)" : "transparent",
-                    cursor: heading.sortable ? "pointer" : "default",
-                  }}
-                  onClick={
-                    heading.sortable && onSortChange
-                      ? () => onSortChange(heading.key)
-                      : undefined
-                  }
-                  title={heading.sortable ? `Sort by ${heading.label}` : undefined}
-                >
-                  {heading.label}
-                  {active ? (sortDir === "asc" ? " ↑" : " ↓") : ""}
-                </th>
-              );
-            })}
-          </tr>
-        </thead>
-        <tbody>
-          {funds.map((f) => {
-            const oneYear = f.returns?.["1y"];
-            const totalAvg = totalAverageReturn(f);
-            const fyLabel = f.returns?.seasonFy || "";
-            const onePositive = oneYear == null ? null : oneYear >= 0;
-            const totalPositive = totalAvg == null ? null : totalAvg >= 0;
-            const typeStyle = typeStyles[f.type] || {
-              background: "#f8fafc",
-              color: "#334155",
-              border: "#cbd5e1",
-            };
-            return (
-              <tr key={f.id} style={{ borderBottom: "1px solid #f1f5f9" }}>
-                <td className="px-4 py-3.5">
-                  <Link
-                    to={`/fund/${f.id}`}
-                    className="font-semibold"
-                    style={{ color: "#0b1f1e" }}
+    <>
+      {/* Mobile: cards */}
+      <ul className="grid gap-3 md:hidden" aria-label="Funds">
+        {funds.map((f) => (
+          <li key={f.id}>
+            <Link
+              to={`/fund/${f.id}`}
+              className="card block !p-4 transition hover:border-teal-400"
+              aria-label={`${f.name}, view details`}
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="font-semibold leading-snug" style={{ color: "#0b1f1e" }}>
+                    {f.name}
+                  </p>
+                  <p className="text-xs muted">{f.amc}</p>
+                </div>
+                <TypeBadge type={f.type} />
+              </div>
+              <dl className="mt-3 grid grid-cols-3 gap-2 text-sm">
+                <div>
+                  <dt className="text-xs muted">NAV</dt>
+                  <dd className="tabular">
+                    <NavCell fund={f} />
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-xs muted">Dividend {seasonFy}</dt>
+                  <dd className="font-bold tabular">{f.lastDividend == null ? "N/A" : fmtPct(f.lastDividend)}</dd>
+                </div>
+                <div>
+                  <dt className="text-xs muted">Yearly fee</dt>
+                  <dd className="font-bold tabular">{f.ongoingFee == null ? "—" : fmtPct(f.ongoingFee)}</dd>
+                </div>
+              </dl>
+            </Link>
+          </li>
+        ))}
+      </ul>
+
+      {/* Tablet / desktop: table */}
+      <div className="card hidden overflow-x-auto !p-0 md:block">
+        <table className="table">
+          <caption className="sr-only">
+            Nepal open-end mutual funds offering SIPs. Select a column heading to sort.
+          </caption>
+          <thead>
+            <tr>
+              {COLUMNS.map((c) => {
+                const active = sortBy === c.key;
+                return (
+                  <th
+                    key={c.key}
+                    scope="col"
+                    aria-sort={active ? (sortDir === "asc" ? "ascending" : "descending") : "none"}
+                    className={c.numeric ? "!text-right" : ""}
                   >
+                    <button
+                      type="button"
+                      onClick={() => onSort(c.key)}
+                      className="inline-flex items-center gap-1 whitespace-nowrap font-bold uppercase"
+                    >
+                      {c.label}
+                      <span aria-hidden="true">{active ? (sortDir === "asc" ? "↑" : "↓") : "↕"}</span>
+                    </button>
+                  </th>
+                );
+              })}
+            </tr>
+          </thead>
+          <tbody>
+            {funds.map((f) => (
+              <tr key={f.id} className="hover:bg-teal-50/40">
+                <td>
+                  <Link to={`/fund/${f.id}`} className="font-semibold hover:underline" style={{ color: "#0b1f1e" }}>
                     {f.name}
                   </Link>
-                  <div className="mt-0.5 text-xs" style={{ color: "#64748b" }}>
-                    {f.amc}
-                    {f.navAsOf ? ` · NAV as of ${f.navAsOf}` : ""}
-                  </div>
+                  <span className="block text-xs muted">{f.amc}</span>
                 </td>
-                <td className="px-4 py-3.5">
-                  <span
-                    className="rounded-lg px-2 py-0.5 text-xs font-semibold"
-                    style={{
-                      background: typeStyle.background,
-                      color: typeStyle.color,
-                      border: `1px solid ${typeStyle.border}`,
-                    }}
-                  >
-                    {f.type}
-                  </span>
+                <td>
+                  <TypeBadge type={f.type} />
                 </td>
-                <td
-                  className="px-4 py-3.5 text-right font-mono tabular font-bold"
-                  style={{
-                    color: "#0b1f1e",
-                    background: sortBy === "nav" ? "rgba(13, 148, 136, 0.05)" : "transparent",
-                  }}
-                >
-                  {f.nav == null ? "—" : Number(f.nav).toFixed(2)}
+                <td className="text-right">
+                  <NavCell fund={f} />
                 </td>
-                <td
-                  className="px-4 py-3.5 text-right font-mono text-sm font-bold tabular"
-                  style={{
-                    color:
-                      onePositive == null ? "#64748b" : onePositive ? "#059669" : "#dc2626",
-                    background: sortBy === "1y" ? "rgba(13, 148, 136, 0.05)" : "transparent",
-                  }}
-                >
-                  <span>
-                    {formatReturn(oneYear)}
-                    {fyLabel ? (
-                      <span
-                        className="mt-0.5 block text-[11px] font-semibold"
-                        style={{ color: "#0f766e" }}
-                      >
-                        ({fyLabel})
+                <td className="text-right tabular">
+                  {f.lastDividend == null ? <Missing>N/A</Missing> : <span className="font-bold">{fmtPct(f.lastDividend)}</span>}
+                  <span className="block text-xs muted">FY {seasonFy}</span>
+                </td>
+                <td className="text-right tabular">
+                  {f.avgDividend == null ? (
+                    <Missing>N/A</Missing>
+                  ) : (
+                    <>
+                      <span className="font-bold">{fmtPct(f.avgDividend)}</span>
+                      <span className="block text-xs muted">
+                        {f.avgDividendYears} yr{f.avgDividendYears === 1 ? "" : "s"}
                       </span>
-                    ) : null}
-                  </span>
+                    </>
+                  )}
                 </td>
-                <td
-                  className="px-4 py-3.5 text-right font-mono text-sm font-bold tabular"
-                  style={{
-                    color:
-                      totalPositive == null ? "#64748b" : totalPositive ? "#059669" : "#dc2626",
-                    background:
-                      sortBy === "total" || sortBy === "3y"
-                        ? "rgba(13, 148, 136, 0.05)"
-                        : "transparent",
-                  }}
-                >
-                  {formatReturn(totalAvg)}
-                </td>
-                <td
-                  className="px-4 py-3.5 text-right font-mono tabular"
-                  style={{
-                    color: "#334155",
-                    background: sortBy === "expense" ? "rgba(13, 148, 136, 0.05)" : "transparent",
-                  }}
-                >
-                  {f.expenseRatio == null ? "—" : `${Number(f.expenseRatio).toFixed(2)}%`}
-                </td>
-                <td
-                  className="px-4 py-3.5 text-right font-mono tabular"
-                  style={{
-                    color: "#334155",
-                    background: sortBy === "sip" ? "rgba(13, 148, 136, 0.05)" : "transparent",
-                  }}
-                >
-                  {fmtNPR(f.minSip)}
-                </td>
-                <td
-                  className="px-4 py-3.5 text-xs font-medium"
-                  style={{
-                    color: "#475569",
-                    background: sortBy === "risk" ? "rgba(13, 148, 136, 0.05)" : "transparent",
-                  }}
-                >
-                  {f.riskLevel}
-                </td>
+                <td className="text-right tabular">{f.ongoingFee == null ? <Missing /> : fmtPct(f.ongoingFee)}</td>
+                <td className="text-right tabular">{f.minSip == null ? <Missing /> : fmtNPR(f.minSip)}</td>
               </tr>
-            );
-          })}
-        </tbody>
-      </table>
-    </div>
+            ))}
+          </tbody>
+        </table>
+        <p className="border-t px-4 py-3 text-xs muted" style={{ borderColor: "#edf3f2" }}>
+          — means we have not confirmed this on the fund manager’s own page yet. N/A means not
+          declared or not available.
+        </p>
+      </div>
+    </>
   );
 }

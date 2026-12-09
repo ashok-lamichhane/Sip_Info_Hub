@@ -1,49 +1,33 @@
 import { useEffect, useState } from "react";
-import { loadFundData, scheduleDailyRefresh, DATA_SOURCES } from "../services/fundData";
+import { loadFundData, DATA_SOURCES } from "../services/fundData";
+
+// One request per page load, shared by every page.
+let pending = null;
+function getData() {
+  if (!pending) pending = loadFundData();
+  return pending;
+}
 
 export default function useFundData() {
-  const [funds, setFunds] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [lastUpdated, setLastUpdated] = useState(null);
-  const [sourceLabel, setSourceLabel] = useState(DATA_SOURCES.primaryName);
-  const [sourceUrl, setSourceUrl] = useState(DATA_SOURCES.primaryUrl);
-  const [error, setError] = useState(null);
+  const [state, setState] = useState({
+    funds: [],
+    loading: true,
+    fetchedAt: null,
+    latestNavDate: null,
+    sourceLabel: DATA_SOURCES.primaryName,
+    sourceUrl: DATA_SOURCES.primaryUrl,
+    error: null,
+  });
 
   useEffect(() => {
     let active = true;
-
-    async function load(forceRefresh = false) {
-      setLoading(true);
-      const result = await loadFundData({ forceRefresh });
-      if (!active) return;
-      setFunds(result.funds || []);
-      setLastUpdated(result.lastUpdated);
-      setSourceLabel(result.sourceLabel || DATA_SOURCES.primaryName);
-      setSourceUrl(result.sourceUrl || DATA_SOURCES.primaryUrl);
-      setError(result.error || null);
-      setLoading(false);
-    }
-
-    load(false);
-
-    const refreshTimer = scheduleDailyRefresh(() => {
-      load(true);
+    getData().then((result) => {
+      if (active) setState({ ...result, loading: false, error: result.error || null });
     });
-
     return () => {
       active = false;
-      if (refreshTimer) window.clearTimeout(refreshTimer);
     };
   }, []);
 
-  return {
-    funds,
-    loading,
-    lastUpdated,
-    sourceLabel,
-    sourceUrl,
-    error,
-    setFunds,
-    setLastUpdated,
-  };
+  return state;
 }

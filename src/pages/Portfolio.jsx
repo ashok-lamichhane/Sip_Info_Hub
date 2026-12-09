@@ -1,318 +1,173 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { loadHoldings, addHolding, removeHolding } from "../utils/portfolioStore";
-import {
-  sipInvestedTotal,
-  monthsSince,
-  fmtNPR,
-  continueSipProjection,
-} from "../utils/sipCalc";
-import { capitalGainsTax, capitalGainsRateLabel } from "../utils/tax";
+import { monthsSince, fmtNPR, sipFutureValue, lumpSumFutureValue, clampNum } from "../utils/sipCalc";
 import AddHoldingForm from "../components/AddHoldingForm";
-import StatCard from "../components/StatCard";
+import Disclaimer from "../components/Disclaimer";
+import ExternalLink from "../components/ExternalLink";
 import useFundData from "../hooks/useFundData";
-import { totalAverageReturn } from "../utils/nepaliFiscal";
+import { TAX_NOTES, TAX_SOURCES, TAX_NOTES_CHECKED_ON } from "../data/taxInfo";
 
-const CONTINUE_HORIZONS = [5, 10, 20, 25];
+const HORIZONS = [5, 10, 20];
 
-export default function Portfolio() {
-  const [holdings, setHoldings] = useState([]);
-  const { funds, loading, sourceLabel } = useFundData();
-
-  useEffect(() => {
-    setHoldings(loadHoldings());
-  }, []);
-
-  function handleAdd(holding) {
-    setHoldings(addHolding(holding));
-  }
-
-  function handleRemove(id) {
-    setHoldings(removeHolding(id));
-  }
-
-  const fundLookup = useMemo(() => {
-    const byId = new Map();
-    const byTicker = new Map();
-    funds.forEach((fund) => {
-      byId.set(fund.id, fund);
-      if (fund.ticker) byTicker.set(fund.ticker.toUpperCase(), fund);
-    });
-    return { byId, byTicker };
-  }, [funds]);
-
-  const rows = holdings
-    .map((h) => {
-      const fund =
-        fundLookup.byId.get(h.fundId) ||
-        fundLookup.byTicker.get(String(h.fundId || "").toUpperCase()) ||
-        null;
-      if (!fund) return null;
-
-      const heldMonths = monthsSince(h.startDate);
-      const invested = sipInvestedTotal(h.monthlyAmount, heldMonths);
-      const hasUnits = h.units != null && Number(h.units) > 0 && fund.nav != null;
-      const currentValue = hasUnits ? Number(h.units) * fund.nav : null;
-      const gain = currentValue == null ? null : currentValue - invested;
-      const tax = gain == null ? null : capitalGainsTax(gain, heldMonths);
-      // Same fund-level total average as Dashboard / Fund Detail (all years since fund start).
-      const rate = totalAverageReturn(fund);
-      const projections =
-        currentValue == null
-          ? null
-          : CONTINUE_HORIZONS.map((years) =>
-              continueSipProjection({
-                currentValue,
-                monthlyAmount: h.monthlyAmount,
-                annualRatePct: rate ?? 0,
-                years,
-              })
-            );
-
-      return {
-        ...h,
-        fund,
-        heldMonths,
-        invested,
-        currentValue,
-        gain,
-        tax,
-        rate,
-        hasUnits,
-        projections,
-      };
-    })
-    .filter(Boolean);
-
-  const valuedRows = rows.filter((r) => r.currentValue != null);
-  const totals = valuedRows.reduce(
-    (acc, r) => ({
-      invested: acc.invested + r.invested,
-      currentValue: acc.currentValue + r.currentValue,
-    }),
-    { invested: 0, currentValue: 0 }
-  );
-  const totalGain =
-    valuedRows.length > 0 ? totals.currentValue - totals.invested : null;
-
-  const portfolioProjections =
-    valuedRows.length === 0
-      ? null
-      : CONTINUE_HORIZONS.map((years) => {
-          const combined = valuedRows.reduce(
-            (acc, row) => {
-              const p = continueSipProjection({
-                currentValue: row.currentValue,
-                monthlyAmount: row.monthlyAmount,
-                annualRatePct: row.rate ?? 0,
-                years,
-              });
-              return {
-                projectedValue: acc.projectedValue + p.projectedValue,
-                futureInvested: acc.futureInvested + p.futureInvested,
-                projectedGainFromNow: acc.projectedGainFromNow + p.projectedGainFromNow,
-              };
-            },
-            { projectedValue: 0, futureInvested: 0, projectedGainFromNow: 0 }
-          );
-          return { years, ...combined };
-        });
-
+function Metric({ label, value, tone }) {
+  const color = tone === "up" ? "#047857" : tone === "down" ? "#b91c1c" : "#0b1f1e";
   return (
-    <div className="page-shell max-w-5xl animate-fadeUp">
-      <div>
-        <p className="section-label">Unified tracker</p>
-        <h1 className="mt-2 font-display text-3xl tracking-tight text-ink-950 sm:text-4xl">
-          My Portfolio
-        </h1>
-        <p className="mt-2 text-sm leading-relaxed text-slate-600 sm:text-base">
-          See what you have earned so far from units × live NAV ({sourceLabel}), then estimate what
-          continuing the same SIP could grow to in 5, 10, 20, or 25 years.
-        </p>
-      </div>
-
-      {rows.length > 0 && (
-        <div className="grid gap-4 sm:grid-cols-2">
-          <StatCard
-            label="Total invested"
-            value={fmtNPR(rows.reduce((s, r) => s + r.invested, 0))}
-            sub="Monthly SIP × months held"
-          />
-          <StatCard
-            label="Current value"
-            value={valuedRows.length ? fmtNPR(totals.currentValue) : "N/A"}
-            tone={totalGain == null ? "neutral" : totalGain >= 0 ? "up" : "down"}
-            sub={
-              totalGain == null
-                ? "Add units for accurate value"
-                : `Earned till now: ${fmtNPR(totalGain)}`
-            }
-          />
-        </div>
-      )}
-
-      {portfolioProjections ? (
-        <div className="surface-card p-5 sm:p-6">
-          <div className="mb-4">
-            <h2 className="font-display text-xl text-ink-950">If you continue investing</h2>
-            <p className="mt-1 text-sm text-slate-600">
-              Grows today’s NAV value, then adds your ongoing monthly SIPs. Uses each fund’s total
-              average return till now (same figure as the dashboard).
-            </p>
-          </div>
-          <div className="grid gap-3 sm:grid-cols-4">
-            {portfolioProjections.map((p) => (
-              <div
-                key={p.years}
-                className="rounded-xl border border-brand-100 bg-brand-50/40 px-4 py-3"
-              >
-                <div className="text-xs font-bold uppercase tracking-[0.14em] text-brand-800/70">
-                  {p.years} years
-                </div>
-                <div className="mt-1 font-mono text-lg font-semibold text-ink-950">
-                  {fmtNPR(p.projectedValue)}
-                </div>
-                <div className="mt-1 text-xs text-slate-600">
-                  Extra gain vs now:{" "}
-                  <span className={p.projectedGainFromNow >= 0 ? "text-rupee-up" : "text-rupee-down"}>
-                    {fmtNPR(p.projectedGainFromNow)}
-                  </span>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      ) : null}
-
-      {loading ? (
-        <div className="surface-card border-dashed p-5 text-sm text-slate-600">
-          Loading verified fund NAVs for your portfolio…
-        </div>
-      ) : null}
-
-      <AddHoldingForm onAdd={handleAdd} funds={funds} />
-
-      {rows.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-brand-300/60 bg-brand-50/50 p-10 text-center">
-          <p className="font-display text-lg text-ink-900">No SIPs logged yet</p>
-          <p className="mx-auto mt-2 max-w-md text-sm text-slate-600">
-            Add a SIP with fund, monthly amount, start date, and units held to see earnings till now
-            and continue projections.
-          </p>
-        </div>
-      ) : (
-        <div className="space-y-4">
-          {rows.map((r) => (
-            <div key={r.id} className="surface-card p-5 transition hover:shadow-lift sm:p-6">
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div>
-                  <div className="font-display text-lg text-ink-950">{r.fund.name}</div>
-                  <div className="mt-1 text-xs font-medium text-slate-500">
-                    {fmtNPR(r.monthlyAmount)}/mo · started {r.startDate} · {r.heldMonths} months held
-                    {r.hasUnits
-                      ? ` · ${r.units} units · NAV Rs. ${Number(r.fund.nav).toFixed(2)}`
-                      : " · units missing (value N/A)"}
-                    {r.rate != null
-                      ? ` · total average till now ${r.rate}%`
-                      : " · total average till now 0%"}
-                  </div>
-                </div>
-                <button
-                  onClick={() => handleRemove(r.id)}
-                  className="rounded-lg px-2.5 py-1 text-xs font-semibold uppercase tracking-[0.12em] text-slate-400 transition hover:bg-rose-50 hover:text-rupee-down"
-                >
-                  Remove
-                </button>
-              </div>
-
-              <div className="mt-5 grid gap-4 sm:grid-cols-5">
-                <Metric label="Invested till now" value={fmtNPR(r.invested)} />
-                <Metric
-                  label="Current value"
-                  value={r.currentValue == null ? "N/A" : fmtNPR(r.currentValue)}
-                />
-                <Metric
-                  label="Earned till now"
-                  value={r.gain == null ? "N/A" : fmtNPR(r.gain)}
-                  className={
-                    r.gain == null ? "" : r.gain >= 0 ? "text-rupee-up" : "text-rupee-down"
-                  }
-                />
-                <Metric
-                  label="Total average till now"
-                  value={`${Number(r.rate ?? 0).toFixed(2)}%`}
-                  className="text-brand-700"
-                />
-                <div>
-                  <Metric
-                    label="Est. tax on gain"
-                    value={r.tax == null ? "N/A" : fmtNPR(r.tax)}
-                  />
-                  {r.tax != null ? (
-                    <div className="mt-0.5 text-[10px] font-medium text-slate-400">
-                      {capitalGainsRateLabel(r.heldMonths)}
-                    </div>
-                  ) : null}
-                </div>
-              </div>
-
-              {r.projections ? (
-                <div className="mt-5">
-                  <div className="mb-2 text-xs font-bold uppercase tracking-[0.14em] text-slate-500">
-                    If you continue this SIP
-                  </div>
-                  <div className="overflow-x-auto">
-                    <table className="w-full text-sm">
-                      <thead>
-                        <tr className="border-b border-brand-100 text-left text-xs font-semibold uppercase tracking-[0.12em] text-brand-800/70">
-                          <th className="px-2 py-2">Horizon</th>
-                          <th className="px-2 py-2 text-right">Projected value</th>
-                          <th className="px-2 py-2 text-right">Extra invested</th>
-                          <th className="px-2 py-2 text-right">Extra gain vs now</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {r.projections.map((p) => (
-                          <tr key={p.years} className="border-b border-slate-100 last:border-b-0">
-                            <td className="px-2 py-2 font-semibold text-ink-900">{p.years} years</td>
-                            <td className="px-2 py-2 text-right font-mono tabular text-brand-700">
-                              {fmtNPR(p.projectedValue)}
-                            </td>
-                            <td className="px-2 py-2 text-right font-mono tabular text-slate-600">
-                              {fmtNPR(p.futureInvested)}
-                            </td>
-                            <td
-                              className={
-                                "px-2 py-2 text-right font-mono tabular " +
-                                (p.projectedGainFromNow >= 0 ? "text-rupee-up" : "text-rupee-down")
-                              }
-                            >
-                              {fmtNPR(p.projectedGainFromNow)}
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
-              ) : null}
-            </div>
-          ))}
-        </div>
-      )}
-
-      <p className="text-xs leading-relaxed text-slate-500">
-        Stored only in this browser (localStorage). Current earnings use live NAV from {sourceLabel}.
-        Continuations are estimates, not guarantees. Clearing browser data resets this list.
-      </p>
+    <div>
+      <div className="text-xs font-semibold uppercase tracking-wide muted">{label}</div>
+      <div className="mt-0.5 font-bold tabular" style={{ color }}>{value}</div>
     </div>
   );
 }
 
-function Metric({ label, value, className = "" }) {
+export default function Portfolio() {
+  const [holdings, setHoldings] = useState([]);
+  const [rate, setRate] = useState(8);
+  const { funds, loading } = useFundData();
+
+  useEffect(() => setHoldings(loadHoldings()), []);
+
+  const r = clampNum(rate, 0, 30, 0);
+  const byId = new Map(funds.map((f) => [f.id, f]));
+
+  const rows = holdings.map((h) => {
+    const fund = byId.get(h.fundId) || byId.get(String(h.fundId).toLowerCase()) || null;
+    const months = monthsSince(h.startDate);
+    // Instalments paid so far, counting the first one on the start date.
+    const invested = Number(h.monthlyAmount) * (months + 1);
+    const value = fund ? Number(h.units) * fund.nav : null;
+    return { ...h, fund, months, invested, value, gain: value == null ? null : value - invested };
+  });
+
+  const valued = rows.filter((x) => x.value != null);
+  const totalInvested = valued.reduce((s, x) => s + x.invested, 0);
+  const totalValue = valued.reduce((s, x) => s + x.value, 0);
+  const totalMonthly = valued.reduce((s, x) => s + Number(x.monthlyAmount), 0);
+
   return (
-    <div>
-      <div className="text-xs font-semibold uppercase tracking-[0.12em] text-slate-500">{label}</div>
-      <div className={`mt-1 font-mono text-sm tabular ${className}`}>{value}</div>
+    <div className="page max-w-5xl">
+      <header>
+        <p className="eyebrow">Tracker</p>
+        <h1 className="h1 mt-1">My SIPs</h1>
+        <p className="lead mt-2">
+          Keep all your SIPs in one place. Value = your units × the latest NAV we have. Saved only in
+          this browser: nothing is sent to any server.
+        </p>
+      </header>
+
+      {valued.length ? (
+        <section className="grid gap-3 sm:grid-cols-3" aria-label="Totals">
+          <div className="stat">
+            <div className="stat-label">Estimated amount put in</div>
+            <div className="stat-value">{fmtNPR(totalInvested)}</div>
+            <div className="stat-sub">Monthly amount × instalments since start</div>
+          </div>
+          <div className="stat">
+            <div className="stat-label">Value at latest NAV</div>
+            <div className="stat-value">{fmtNPR(totalValue)}</div>
+          </div>
+          <div className="stat">
+            <div className="stat-label">Gain / loss</div>
+            <div className="stat-value" style={{ color: totalValue - totalInvested >= 0 ? "#047857" : "#b91c1c" }}>
+              {fmtNPR(totalValue - totalInvested)}
+            </div>
+            <div className="stat-sub">Before exit load and tax</div>
+          </div>
+        </section>
+      ) : null}
+
+      <AddHoldingForm onAdd={(h) => setHoldings(addHolding(h))} funds={funds} />
+
+      {loading ? <p className="muted" role="status">Loading latest NAVs…</p> : null}
+
+      {rows.length === 0 ? (
+        <div className="card text-center">
+          <p className="font-semibold">No SIPs added yet</p>
+          <p className="mx-auto mt-1 max-w-md text-sm muted">
+            Add a fund, your monthly amount, start date and units held to see its value today.
+          </p>
+        </div>
+      ) : (
+        <ul className="flex flex-col gap-3" aria-label="Your SIPs">
+          {rows.map((x) => (
+            <li key={x.id} className="card">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <p className="font-semibold">{x.fund ? x.fund.name : `Unknown fund (${x.fundId})`}</p>
+                  <p className="text-xs muted">
+                    {fmtNPR(x.monthlyAmount)}/month · since {x.startDate} ({x.months} months) · {x.units} units
+                    {x.fund ? ` · NAV Rs. ${x.fund.nav.toFixed(2)} as of ${x.fund.navAsOf || "unknown date"}` : ""}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setHoldings(removeHolding(x.id))}
+                  className="btn-secondary !min-h-0 !py-1.5 text-xs"
+                  aria-label={`Remove ${x.fund ? x.fund.name : "this SIP"}`}
+                >
+                  Remove
+                </button>
+              </div>
+              <div className="mt-4 grid grid-cols-3 gap-3">
+                <Metric label="Put in (est.)" value={fmtNPR(x.invested)} />
+                <Metric label="Value now" value={x.value == null ? "—" : fmtNPR(x.value)} />
+                <Metric
+                  label="Gain / loss"
+                  value={x.gain == null ? "—" : fmtNPR(x.gain)}
+                  tone={x.gain == null ? null : x.gain >= 0 ? "up" : "down"}
+                />
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {valued.length ? (
+        <section className="card" aria-labelledby="cont-title">
+          <h2 id="cont-title" className="h2">If you keep going</h2>
+          <p className="mt-1 text-sm muted">
+            Today’s value plus your current monthly SIPs ({fmtNPR(totalMonthly)}), grown at a steady rate
+            you choose. An illustration, not a forecast.
+          </p>
+          <label className="mt-4 block max-w-xs">
+            <span className="field-label">Assumed yearly return (%)</span>
+            <input type="number" inputMode="decimal" min="0" max="30" step="0.5" value={rate} onChange={(e) => setRate(e.target.value)} className="input" />
+          </label>
+          <div className="mt-4 grid gap-3 sm:grid-cols-3">
+            {HORIZONS.map((y) => {
+              const months = y * 12;
+              const projected = lumpSumFutureValue(totalValue, r, months) + sipFutureValue(totalMonthly, r, months);
+              return (
+                <div key={y} className="stat">
+                  <div className="stat-label">In {y} years</div>
+                  <div className="stat-value">{fmtNPR(projected)}</div>
+                  <div className="stat-sub">You would add {fmtNPR(totalMonthly * months)}</div>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      ) : null}
+
+      <section className="card" aria-labelledby="tax-title">
+        <h2 id="tax-title" className="h2">Tax and charges when you sell</h2>
+        <ul className="mt-3 list-disc space-y-2 pl-5 text-sm muted">
+          {TAX_NOTES.map((t) => (
+            <li key={t}>{t}</li>
+          ))}
+        </ul>
+        <p className="mt-3 text-xs muted">
+          Checked {TAX_NOTES_CHECKED_ON}. Sources:{" "}
+          {TAX_SOURCES.map((s, i) => (
+            <span key={s.url}>
+              {i ? "; " : ""}
+              <ExternalLink href={s.url}>{s.name}</ExternalLink>
+            </span>
+          ))}
+          .
+        </p>
+      </section>
+
+      <Disclaimer />
     </div>
   );
 }

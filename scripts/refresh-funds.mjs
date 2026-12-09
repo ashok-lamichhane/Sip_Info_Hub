@@ -9,6 +9,7 @@
 import { writeFileSync, mkdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { fundMetaByTicker, RISK_BY_TYPE } from "../src/data/fundMeta.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const OUT = join(__dirname, "..", "public", "funds.json");
@@ -34,23 +35,10 @@ const SIDDHARTHA_NOTICES_API =
 const SIDDHARTHA_SSIS_ANNUAL_2081_82 =
   "https://www.siddharthacapital.com/wp-content/uploads/2025/08/ssis-fy-2081-82.pdf";
 
-/** First BS FY included in dividend history (post-formation). */
-const LAUNCH_FY = {
-  NIBLSF: 2076,
-  SSIS: 2078,
-  KSLY: 2079,
-  NADDF: 2077,
-  NFCF: 2079,
-  NMBSBF: 2076,
-  SLK: 2077,
-  NI31: 2078,
-  ELIS: 2080,
-  PSIS: 2081,
-  CSBY: 2081,
-  SFF: 2080,
-  MSIP: 2082,
-  GSYA: 2081,
-};
+/** First BS FY included in dividend history (post-formation), from src/data/fundMeta.js. */
+const LAUNCH_FY = Object.fromEntries(
+  Object.entries(fundMetaByTicker).map(([t, m]) => [t, m.launchedBsFyStart])
+);
 
 /**
  * Hard corrections when aggregator pages disagree with AMC / ShareSansar notices.
@@ -111,22 +99,7 @@ const SCHEME_ALIASES = [
   { ticker: "GSYA", match: /garima subarna/i },
 ];
 
-const META = {
-  PSIS: { amc: "Prabhu Capital Ltd.", type: "Equity", minSip: 1000, riskLevel: "High" },
-  SSIS: { amc: "Siddhartha Capital Ltd.", type: "Equity", minSip: 1000, riskLevel: "High" },
-  NIBLSF: { amc: "NIBL Capital Markets Ltd.", type: "Equity", minSip: 1000, riskLevel: "High" },
-  NI31: { amc: "NIC Asia Capital Ltd.", type: "Equity", minSip: 1000, riskLevel: "High" },
-  KSLY: { amc: "Kumari Capital Ltd.", type: "Balanced", minSip: 1000, riskLevel: "Medium" },
-  NFCF: { amc: "Nabil Investment Banking Ltd.", type: "Equity", minSip: 1000, riskLevel: "High" },
-  NMBSBF: { amc: "NMB Capital Ltd.", type: "Equity", minSip: 1000, riskLevel: "High" },
-  SLK: { amc: "Laxmi Capital Market Ltd.", type: "Balanced", minSip: 1000, riskLevel: "Medium" },
-  CSBY: { amc: "Citizens Capital Ltd.", type: "Equity", minSip: 1000, riskLevel: "High" },
-  ELIS: { amc: "NIC Asia Capital Ltd.", type: "Equity", minSip: 1000, riskLevel: "High" },
-  NADDF: { amc: "NIC Asia Capital Ltd.", type: "Debt", minSip: 500, riskLevel: "Low" },
-  SFF: { amc: "Sanima Capital Ltd.", type: "Equity", minSip: 1000, riskLevel: "High" },
-  MSIP: { amc: "Machhapuchchhre Capital Ltd.", type: "Equity", minSip: 1000, riskLevel: "High" },
-  GSYA: { amc: "Garima Capital Ltd.", type: "Equity", minSip: 1000, riskLevel: "High" },
-};
+const META = fundMetaByTicker;
 
 function toFloat(value) {
   if (value == null || value === "") return null;
@@ -520,10 +493,10 @@ function mapFund(row) {
     id: ticker.toLowerCase(),
     name: row.name || ticker,
     ticker,
-    amc: meta.amc || "See AMC disclosure",
-    type: meta.type || "Equity",
-    minSip: meta.minSip ?? 1000,
-    riskLevel: meta.riskLevel || "Medium",
+    amc: meta.amc || null,
+    type: meta.type || null,
+    minSip: meta.minSip ?? null,
+    risk: RISK_BY_TYPE[meta.type] || null,
     parValue: 10,
     nav: row.nav,
     navAsOf: row.navAsOf,
@@ -532,18 +505,8 @@ function mapFund(row) {
     monthlyNav: row.monthlyNav,
     monthlyNavAsOf: row.monthlyNavAsOf,
     fundSize: row.fundSize,
-    returns: { "1y": null, "3y": null, "5y": null },
-    dividendHistory: [],
-    expenseRatio: null,
-    navHistory: [
-      row.monthlyNav != null ? { date: "monthly", nav: row.monthlyNav } : null,
-      row.weeklyNav != null ? { date: row.weeklyNavAsOf || "weekly", nav: row.weeklyNav } : null,
-      row.nav != null ? { date: row.navAsOf || "daily", nav: row.nav } : null,
-    ].filter(Boolean),
     source: row.source,
     sourceUrl: SHARESANSAR_URL,
-    notes:
-      "NAV from ShareSansar open-end mutual fund feed (AMC-reported). Returns and dividends are N/A until verified.",
   };
 }
 

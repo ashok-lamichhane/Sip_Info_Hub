@@ -1,26 +1,37 @@
-// Local-only portfolio storage. No backend required for the MVP —
-// everything lives in the browser's localStorage. Swap this module out
-// for real API calls when you add accounts/sync.
+// Holdings live only in this browser's localStorage. Nothing is sent anywhere.
 
 const KEY = "sip-nepal.portfolio.v1";
 
+function isValid(h) {
+  return (
+    h &&
+    typeof h.id === "string" &&
+    typeof h.fundId === "string" &&
+    Number.isFinite(Number(h.monthlyAmount)) &&
+    Number.isFinite(Number(h.units)) &&
+    typeof h.startDate === "string"
+  );
+}
+
 export function loadHoldings() {
   try {
-    const raw = localStorage.getItem(KEY);
-    return raw ? JSON.parse(raw) : [];
+    const parsed = JSON.parse(localStorage.getItem(KEY) || "[]");
+    return Array.isArray(parsed) ? parsed.filter(isValid) : [];
   } catch {
     return [];
   }
 }
 
 export function saveHoldings(holdings) {
-  localStorage.setItem(KEY, JSON.stringify(holdings));
+  try {
+    localStorage.setItem(KEY, JSON.stringify(holdings));
+  } catch {
+    // Storage full or disabled.
+  }
 }
 
 export function addHolding(holding) {
-  const holdings = loadHoldings();
-  const withId = { ...holding, id: crypto.randomUUID() };
-  const next = [...holdings, withId];
+  const next = [...loadHoldings(), { ...holding, id: crypto.randomUUID() }];
   saveHoldings(next);
   return next;
 }

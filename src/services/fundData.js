@@ -1,394 +1,208 @@
-import { fundMetaByTicker, DATA_SOURCES } from "../data/fundMeta";
+import { fundMetaByTicker, DATA_SOURCES, ongoingFeePct, RISK_BY_TYPE } from "../data/fundMeta.js";
 import {
   buildDividendHistory,
-  latestSeasonReturn,
-  totalDividendAverage,
-  verifiedExpenseByTicker,
+  latestSeasonDividend,
+  averageDividend,
   formatFyLabel,
   getDividendSeasonFyStart,
   setDividendOverlay,
-} from "../data/verifiedFundStats";
+} from "../data/verifiedFundStats.js";
 
-const STORAGE_KEY = "sip-info-hub.funds.v12";
-const METADATA_KEY = "sip-info-hub.meta.v12";
-const DATA_VERSION = 12;
-const DAILY_REFRESH_HOUR = 23;
-const DAILY_REFRESH_MINUTE = 0;
+/**
+ * Data loading order:
+ *  1. /funds.json — snapshot built by the daily "Refresh fund data" workflow
+ *     and deployed with the site (same origin, so no third party can alter it).
+ *  2. yonepse mirror — only if the snapshot is missing or older than 3 days.
+ *  3. Last good copy in localStorage.
+ */
+const CACHE_KEY = "sip-info-hub.funds.v13";
+const SNAPSHOT_URL = "/funds.json";
+const DIVIDENDS_URL = "/dividends.json";
+const STALE_SNAPSHOT_MS = 3 * 24 * 60 * 60 * 1000;
+export const NAV_STALE_DAYS = 7;
 
-const YONEPSE_OMF_URL = "https://shubhamnpk.github.io/yonepse/data/market/omf.json";
-
-// The yonepse feed sometimes renames tickers vs our metadata/dividend overlay.
-const TICKER_ALIASES = {
-  GSYM: "GSYA",
-  NMBSBFE: "NMBSBF",
+const TICKER_ALIASES = { GSYM: "GSYA", NMBSBFE: "NMBSBF" };
+const canonicalTicker = (s) => {
+  const t = String(s || "").toUpperCase();
+  return TICKER_ALIASES[t] || t;
 };
 
-function canonicalTicker(symbol) {
-  const t = String(symbol || "").toUpperCase();
-  return TICKER_ALIASES[t] || t;
-}
-const LOCAL_SNAPSHOT_URL = "/funds.json";
-const LOCAL_DIVIDENDS_URL = "/dividends.json";
-const SHARESANSAR_PROXY_URL = "/api/sharesansar-omf";
-
-async function loadDividendOverlay() {
-  try {
-    const res = await fetch(`${LOCAL_DIVIDENDS_URL}?t=${Date.now()}`, {
-      cache: "no-store",
-      headers: { Accept: "application/json" },
-    });
-    if (!res.ok) throw new Error(`dividends HTTP ${res.status}`);
-    const payload = await res.json();
-    if (payload?.byTicker) setDividendOverlay(payload.byTicker);
-  } catch {
-    // Keep seed overlay in verifiedFundStats.js if the JSON is unavailable.
-  }
-}
-
-function safeNumber(value, fallback = null) {
+function num(value) {
   if (typeof value === "number" && Number.isFinite(value)) return value;
   if (typeof value === "string" && value.trim() !== "" && Number.isFinite(Number(value))) {
     return Number(value);
   }
-  return fallback;
+  return null;
 }
 
-function safeReturn(value) {
-  if (value == null || value === "") return null;
-  return safeNumber(value, null);
+function cleanDate(value) {
+  if (!value || value === "0000-00-00") return null;
+  return String(value).slice(0, 10);
 }
 
-function buildId(ticker, name) {
-  if (ticker) return String(ticker).toLowerCase();
-  return String(name || "fund")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/(^-|-$)/g, "");
+/** Whole days between an ISO date (YYYY-MM-DD) and now, or null. */
+export function daysOld(isoDate, now = new Date()) {
+  if (!isoDate) return null;
+  const t = Date.parse(isoDate);
+  if (Number.isNaN(t)) return null;
+  return Math.floor((now - t) / 86400000);
 }
 
-function sparseNavHistory(nav, navAsOf, weeklyNav, weeklyNavAsOf, monthlyNav) {
-  const points = [];
-  if (monthlyNav != null) points.push({ date: "monthly", nav: monthlyNav });
-  if (weeklyNav != null) points.push({ date: weeklyNavAsOf || "weekly", nav: weeklyNav });
-  if (nav != null) points.push({ date: navAsOf || "daily", nav });
-  return points;
-}
-
-export function normalizeFund(raw, index = 0) {
-  const ticker = String(raw.ticker || raw.symbol || "").toUpperCase();
-  const name = raw.name || raw.fund_name || raw.fundName || raw.companyname || `Fund ${index + 1}`;
+export function normalizeFund(raw) {
+  const ticker = canonicalTicker(raw.ticker || raw.symbol);
   const meta = fundMetaByTicker[ticker] || {};
-  const returns = raw.returns || {};
-
-  const nav = safeNumber(
-    raw.nav ?? raw.daily_nav ?? raw.daily_nav_price,
-    null
-  );
-  const weeklyNav = safeNumber(raw.weeklyNav ?? raw.weekly_nav ?? raw.weekly_nav_price, null);
-  const monthlyNav = safeNumber(raw.monthlyNav ?? raw.monthly_nav ?? raw.monthly_nav_price, null);
-  const navAsOf = raw.navAsOf || raw.daily_nav_date || raw.daily_date || null;
-  const weeklyNavAsOf = raw.weeklyNavAsOf || raw.weekly_nav_date || raw.weekly_date || null;
-
-  const seasonReturn = latestSeasonReturn(ticker);
-  const totalAvg = totalDividendAverage(ticker, {
-    launchedBsFyStart: meta.launchedBsFyStart,
-  });
-  const dividendHistory = buildDividendHistory(ticker, new Date(), meta.launchedBsFyStart);
-  const expense =
-    safeNumber(raw.expenseRatio, null) ??
-    verifiedExpenseByTicker[ticker] ??
-    null;
-
-  const providedHistory = Array.isArray(raw.navHistory)
-    ? raw.navHistory.filter((p) => p?.nav != null)
-    : [];
-  const navHistory =
-    providedHistory.length > 0
-      ? providedHistory
-      : sparseNavHistory(nav, navAsOf, weeklyNav, weeklyNavAsOf, monthlyNav);
-
-  const seasonFy = formatFyLabel(getDividendSeasonFyStart());
+  const type = meta.type || raw.type || "Equity";
+  const nav = num(raw.nav ?? raw.daily_nav);
+  const navAsOf = cleanDate(raw.navAsOf ?? raw.daily_nav_date);
+  const weeklyNav = num(raw.weeklyNav ?? raw.weekly_nav);
+  const weeklyNavAsOf = cleanDate(raw.weeklyNavAsOf ?? raw.weekly_nav_date);
+  const avg = averageDividend(ticker);
 
   return {
-    id: raw.id || buildId(ticker, name),
-    name,
-    ticker: ticker || name.slice(0, 4).toUpperCase(),
-    amc: raw.amc || meta.amc || "See AMC disclosure",
-    type: raw.type || meta.type || "Equity",
-    launched: raw.launched || null,
-    launchedBsFyStart: meta.launchedBsFyStart ?? null,
+    id: ticker.toLowerCase(),
+    ticker,
+    name: raw.name || raw.fund_name || ticker,
+    amc: meta.amc || "Fund manager not recorded",
+    type,
+    risk: RISK_BY_TYPE[type] || "—",
     nav,
     navAsOf,
     weeklyNav,
     weeklyNavAsOf,
-    monthlyNav,
-    monthlyNavAsOf: raw.monthlyNavAsOf || raw.monthly_nav_date || raw.monthly_date || null,
-    fundSize: safeNumber(raw.fundSize ?? raw.fund_size, null),
-    parValue: safeNumber(raw.parValue, 10),
-    expenseRatio: expense,
-    minSip: safeNumber(raw.minSip ?? meta.minSip, 1000),
-    riskLevel: raw.riskLevel || meta.riskLevel || "Medium",
-    // Return columns use verified FY cash-dividend returns (Nepal unit-holder "return").
-    returns: {
-      "1y": seasonReturn,
-      totalAvg,
-      // Keep legacy key in sync so older UI/cache paths still resolve.
-      "3y": totalAvg,
-      "5y": safeReturn(returns["5y"] ?? returns.fiveYear ?? raw.fiveYearReturn),
-      seasonFy,
-    },
-    navHistory,
-    dividendHistory,
-    source: raw.source || "ShareSansar",
-    sourceUrl: raw.sourceUrl || meta.sourceUrl || DATA_SOURCES.primaryUrl,
-    // Keep source in footer/dashboard only — not under the fund name on detail.
-    notes: raw.notes || null,
+    monthlyNav: num(raw.monthlyNav ?? raw.monthly_nav),
+    fundSize: num(raw.fundSize ?? raw.fund_size),
+    parValue: 10,
+    minSip: typeof meta.minSip === "number" ? meta.minSip : null,
+    fees: meta.fees || null,
+    ongoingFee: ongoingFeePct(meta),
+    exitLoad: meta.exitLoad || null,
+    officialUrl: meta.officialUrl || null,
+    checked: meta.checked || [],
+    checkedOn: meta.checkedOn || null,
+    launchedBsFyStart: meta.launchedBsFyStart ?? null,
+    seasonFy: formatFyLabel(getDividendSeasonFyStart()),
+    lastDividend: latestSeasonDividend(ticker),
+    avgDividend: avg.avg,
+    avgDividendYears: avg.years,
+    dividendHistory: buildDividendHistory(ticker),
+    navPoints: [
+      weeklyNav != null ? { date: weeklyNavAsOf || "weekly", nav: weeklyNav } : null,
+      nav != null ? { date: navAsOf || "latest", nav } : null,
+    ].filter(Boolean),
   };
-}
-
-function mapYonepseRow(row, index) {
-  return normalizeFund(
-    {
-      symbol: canonicalTicker(row.symbol),
-      fund_name: row.fund_name,
-      daily_nav: row.daily_nav,
-      daily_nav_date: row.daily_nav_date,
-      weekly_nav: row.weekly_nav,
-      weekly_nav_date: row.weekly_nav_date,
-      monthly_nav: row.monthly_nav,
-      fund_size: row.fund_size,
-      source: "ShareSansar via yonepse",
-      sourceUrl: DATA_SOURCES.primaryUrl,
-      returns: { "1y": null, "3y": null, "5y": null },
-      dividendHistory: [],
-      expenseRatio: null,
-    },
-    index
-  );
-}
-
-function mapShareSansarRow(row, index) {
-  return normalizeFund(
-    {
-      symbol: row.symbol,
-      companyname: row.companyname,
-      daily_nav_price: row.daily_nav_price,
-      daily_date: row.daily_date,
-      weekly_nav_price: row.weekly_nav_price,
-      weekly_date: row.weekly_date,
-      monthly_nav_price: row.monthly_nav_price,
-      monthly_date: row.monthly_date,
-      fund_size: row.fund_size,
-      source: "ShareSansar",
-      sourceUrl: DATA_SOURCES.primaryUrl,
-      returns: { "1y": null, "3y": null, "5y": null },
-      dividendHistory: [],
-      expenseRatio: null,
-    },
-    index
-  );
 }
 
 async function fetchJson(url) {
-  const response = await fetch(url, {
-    headers: { Accept: "application/json" },
-    cache: "no-store",
-  });
-  if (!response.ok) throw new Error(`Fetch failed ${response.status} for ${url}`);
-  return response.json();
+  const res = await fetch(url, { headers: { Accept: "application/json" }, cache: "no-store" });
+  if (!res.ok) throw new Error(`HTTP ${res.status} for ${url}`);
+  return res.json();
 }
 
-async function loadFromShareSansarProxy() {
-  const payload = await fetchJson(SHARESANSAR_PROXY_URL);
-  const rows = Array.isArray(payload?.data) ? payload.data : [];
-  if (!rows.length) throw new Error("ShareSansar proxy returned no rows");
-  return {
-    funds: rows.map(mapShareSansarRow),
-    source: "sharesansar",
-    sourceLabel: DATA_SOURCES.primaryName,
-    sourceUrl: DATA_SOURCES.primaryUrl,
-  };
+async function loadDividendOverlay() {
+  try {
+    const payload = await fetchJson(`${DIVIDENDS_URL}?t=${Date.now()}`);
+    if (payload?.byTicker) setDividendOverlay(payload.byTicker, payload.sources, payload.updatedAt);
+  } catch {
+    // Seed in verifiedFundStats.js stays in use.
+  }
 }
 
-async function loadFromYonepse() {
-  const payload = await fetchJson(YONEPSE_OMF_URL);
-  // New shape: { scraped_at, records: [...] }. Accept legacy bare array too.
-  const rows = Array.isArray(payload) ? payload : payload?.records;
-  if (!Array.isArray(rows) || !rows.length) throw new Error("yonepse OMF feed empty");
+async function loadSnapshot() {
+  const payload = await fetchJson(`${SNAPSHOT_URL}?t=${Date.now()}`);
+  const rows = Array.isArray(payload?.funds) ? payload.funds : [];
+  if (!rows.length) throw new Error("funds.json is empty");
   return {
-    funds: rows.map(mapYonepseRow),
-    source: "yonepse",
-    sourceLabel: DATA_SOURCES.mirrorName,
-    sourceUrl: DATA_SOURCES.primaryUrl,
-    fetchedAt: payload?.scraped_at ? new Date(payload.scraped_at).toISOString() : null,
-  };
-}
-
-async function loadFromLocalSnapshot() {
-  const payload = await fetchJson(LOCAL_SNAPSHOT_URL);
-  const rows = Array.isArray(payload) ? payload : payload.funds || [];
-  if (!rows.length) throw new Error("Local funds.json empty");
-  return {
-    funds: rows.map((row, index) => normalizeFund(row, index)),
-    source: "snapshot",
-    sourceLabel: payload.source || "Local NAV snapshot",
-    sourceUrl: payload.sourceUrl || DATA_SOURCES.primaryUrl,
+    rows,
     fetchedAt: payload.fetchedAt || null,
+    sourceLabel: payload.source || DATA_SOURCES.primaryName,
+  };
+}
+
+async function loadMirror() {
+  const payload = await fetchJson(DATA_SOURCES.mirrorUrl);
+  const rows = Array.isArray(payload) ? payload : payload?.records;
+  if (!Array.isArray(rows) || !rows.length) throw new Error("mirror feed is empty");
+  return {
+    rows,
+    fetchedAt: payload?.scraped_at ? new Date(payload.scraped_at).toISOString() : null,
+    sourceLabel: DATA_SOURCES.mirrorName,
   };
 }
 
 function readCache() {
-  if (typeof window === "undefined") return null;
   try {
-    const rawFunds = window.localStorage.getItem(STORAGE_KEY);
-    const rawMeta = window.localStorage.getItem(METADATA_KEY);
-    if (!rawFunds) return null;
-    return {
-      funds: JSON.parse(rawFunds),
-      lastUpdated: rawMeta ? JSON.parse(rawMeta).lastUpdated : null,
-      version: rawMeta ? JSON.parse(rawMeta).version : null,
-      sourceLabel: rawMeta ? JSON.parse(rawMeta).sourceLabel : null,
-      sourceUrl: rawMeta ? JSON.parse(rawMeta).sourceUrl : null,
-    };
+    const raw = window.localStorage.getItem(CACHE_KEY);
+    return raw ? JSON.parse(raw) : null;
   } catch {
     return null;
   }
 }
 
-function writeCache(funds, meta) {
-  if (typeof window === "undefined") return;
+function writeCache(value) {
   try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(funds));
-    window.localStorage.setItem(METADATA_KEY, JSON.stringify({ ...meta, version: DATA_VERSION }));
+    window.localStorage.setItem(CACHE_KEY, JSON.stringify(value));
   } catch {
-    // Ignore quota errors.
+    // Quota or private mode: ignore.
   }
 }
 
-function shouldRefresh(lastUpdated) {
-  if (!lastUpdated) return true;
-  const now = new Date();
-  const last = new Date(lastUpdated);
-  const hoursSince = (now - last) / (1000 * 60 * 60);
-  if (hoursSince >= 24) return true;
-
-  const passedDailySlot =
-    now.getHours() > DAILY_REFRESH_HOUR ||
-    (now.getHours() === DAILY_REFRESH_HOUR && now.getMinutes() >= DAILY_REFRESH_MINUTE);
-  const lastBeforeSlot =
-    last.getHours() < DAILY_REFRESH_HOUR ||
-    (last.getHours() === DAILY_REFRESH_HOUR && last.getMinutes() < DAILY_REFRESH_MINUTE);
-
-  return passedDailySlot && lastBeforeSlot && now.toDateString() === last.toDateString()
-    ? true
-    : passedDailySlot && last.toDateString() !== now.toDateString();
+function newestNavDate(funds) {
+  return funds.map((f) => f.navAsOf).filter(Boolean).sort().at(-1) || null;
 }
 
-async function fetchLiveFunds() {
-  const errors = [];
-
-  // Browser-safe primary: ShareSansar-sourced yonepse mirror (CORS open, refreshed daily).
-  try {
-    return await loadFromYonepse();
-  } catch (error) {
-    errors.push(error.message);
-  }
-
-  // Local snapshot written by `npm run refresh:funds` (direct ShareSansar pull).
-  try {
-    return await loadFromLocalSnapshot();
-  } catch (error) {
-    errors.push(error.message);
-  }
-
-  // Dev-only Vite proxy (may be empty without ShareSansar session cookies).
-  try {
-    return await loadFromShareSansarProxy();
-  } catch (error) {
-    errors.push(error.message);
-  }
-
-  throw new Error(errors.join(" | ") || "All fund data sources failed");
+function finish(result) {
+  const funds = result.rows
+    .map(normalizeFund)
+    .filter((f) => f.nav != null)
+    .sort((a, b) => a.name.localeCompare(b.name));
+  return {
+    funds,
+    fetchedAt: result.fetchedAt,
+    sourceLabel: result.sourceLabel,
+    sourceUrl: DATA_SOURCES.primaryUrl,
+    latestNavDate: newestNavDate(funds),
+  };
 }
 
-export async function loadFundData({ forceRefresh = false } = {}) {
-  // Always reload verified dividend overlay so history stays current with /dividends.json.
+export async function loadFundData() {
   await loadDividendOverlay();
 
-  const cached = readCache();
-
-  if (!forceRefresh && cached?.version === DATA_VERSION && cached.funds?.length && !shouldRefresh(cached.lastUpdated)) {
-    return {
-      funds: cached.funds.map((fund, index) => normalizeFund(fund, index)),
-      source: "cache",
-      sourceLabel: cached.sourceLabel || DATA_SOURCES.primaryName,
-      sourceUrl: cached.sourceUrl || DATA_SOURCES.primaryUrl,
-      lastUpdated: cached.lastUpdated,
-    };
-  }
-
+  let snapshot = null;
   try {
-    const live = await fetchLiveFunds();
-    const funds = live.funds.filter((fund) => fund.nav != null);
-    const lastUpdated = live.fetchedAt || new Date().toISOString();
-    writeCache(funds, {
-      lastUpdated,
-      sourceLabel: live.sourceLabel,
-      sourceUrl: live.sourceUrl,
-    });
-    return {
-      funds,
-      source: live.source,
-      sourceLabel: live.sourceLabel,
-      sourceUrl: live.sourceUrl,
-      lastUpdated,
-    };
-  } catch (error) {
-    if (cached?.funds?.length) {
-      return {
-        funds: cached.funds.map((fund, index) => normalizeFund(fund, index)),
-        source: "cache",
-        sourceLabel: cached.sourceLabel || DATA_SOURCES.primaryName,
-        sourceUrl: cached.sourceUrl || DATA_SOURCES.primaryUrl,
-        lastUpdated: cached.lastUpdated,
-        error: error.message,
-      };
-    }
+    snapshot = await loadSnapshot();
+  } catch {
+    snapshot = null;
+  }
 
-    // Last resort: local snapshot only (still ShareSansar-sourced file, not invented seed returns).
+  const snapshotFresh =
+    snapshot?.fetchedAt && Date.now() - Date.parse(snapshot.fetchedAt) < STALE_SNAPSHOT_MS;
+
+  let chosen = snapshot;
+  if (!snapshotFresh) {
     try {
-      const snapshot = await loadFromLocalSnapshot();
-      return {
-        ...snapshot,
-        lastUpdated: snapshot.fetchedAt || new Date().toISOString(),
-        error: error.message,
-      };
+      chosen = await loadMirror();
     } catch {
-      return {
-        funds: [],
-        source: "none",
-        sourceLabel: DATA_SOURCES.primaryName,
-        sourceUrl: DATA_SOURCES.primaryUrl,
-        lastUpdated: null,
-        error: error.message,
-      };
+      chosen = snapshot;
     }
   }
-}
 
-export function scheduleDailyRefresh(callback) {
-  if (typeof window === "undefined") return null;
+  if (chosen) {
+    writeCache({ rows: chosen.rows, fetchedAt: chosen.fetchedAt, sourceLabel: chosen.sourceLabel });
+    return finish(chosen);
+  }
 
-  const now = new Date();
-  const nextRefresh = new Date(now);
-  nextRefresh.setHours(DAILY_REFRESH_HOUR, DAILY_REFRESH_MINUTE, 0, 0);
-  if (now >= nextRefresh) nextRefresh.setDate(nextRefresh.getDate() + 1);
-
-  const delay = nextRefresh - now;
-  return window.setTimeout(() => {
-    callback();
-    scheduleDailyRefresh(callback);
-  }, delay);
+  const cached = readCache();
+  if (cached?.rows?.length) {
+    return { ...finish(cached), error: "Showing the last saved copy: live data could not be loaded." };
+  }
+  return {
+    funds: [],
+    fetchedAt: null,
+    sourceLabel: DATA_SOURCES.primaryName,
+    sourceUrl: DATA_SOURCES.primaryUrl,
+    latestNavDate: null,
+    error: "Fund data could not be loaded. Please try again later.",
+  };
 }
 
 export { DATA_SOURCES };

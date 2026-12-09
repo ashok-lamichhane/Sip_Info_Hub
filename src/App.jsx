@@ -1,70 +1,96 @@
-import React from "react";
-import { Routes, Route } from "react-router-dom";
+import React, { useEffect } from "react";
+import { Routes, Route, Link, useLocation } from "react-router-dom";
 import Navbar from "./components/Navbar";
+import ExternalLink from "./components/ExternalLink";
 import Dashboard from "./pages/Dashboard";
 import FundDetail from "./pages/FundDetail";
 import Portfolio from "./pages/Portfolio";
 import Calculator from "./pages/Calculator";
-import { DATA_SOURCES } from "./data/fundMeta";
+import Learn from "./pages/Learn";
+import { DATA_SOURCES, OFFICIAL_LINKS } from "./data/fundMeta";
+
+function ScrollToTop() {
+  const { pathname, hash } = useLocation();
+  useEffect(() => {
+    if (hash) {
+      document.getElementById(hash.slice(1))?.scrollIntoView();
+    } else {
+      window.scrollTo(0, 0);
+    }
+  }, [pathname, hash]);
+  return null;
+}
+
+function NotFound() {
+  return (
+    <div className="page">
+      <h1 className="h1">Page not found</h1>
+      <p className="lead">
+        <Link to="/" className="link">
+          Go to the fund comparison
+        </Link>
+      </p>
+    </div>
+  );
+}
 
 export default function App() {
   return (
-    <div className="min-h-screen font-body" style={{ color: "#0b1f1e" }}>
+    <div className="flex min-h-screen flex-col">
+      <a href="#main" className="skip-link">
+        Skip to content
+      </a>
+      <ScrollToTop />
       <Navbar />
-      <main>
+      <main id="main" className="flex-1">
         <Routes>
           <Route path="/" element={<Dashboard />} />
           <Route path="/fund/:id" element={<FundDetail />} />
-          <Route path="/portfolio" element={<Portfolio />} />
+          <Route path="/learn" element={<Learn />} />
           <Route path="/calculator" element={<Calculator />} />
+          <Route path="/portfolio" element={<Portfolio />} />
+          <Route path="*" element={<NotFound />} />
         </Routes>
       </main>
       <footer className="site-footer">
-        <div className="mx-auto grid max-w-6xl gap-6 px-6 py-8 md:grid-cols-3 md:items-start">
+        <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 text-sm sm:px-6 md:grid-cols-3">
           <div>
-            <p className="font-display text-xl tracking-tight text-white">
-              SIP <span className="brand-accent">Info Hub</span>
+            <p className="font-display text-xl font-semibold text-white">
+              SIP <span style={{ color: "#e8b84a" }}>Info Hub</span>
             </p>
-            <p className="mt-2 text-sm leading-relaxed" style={{ color: "#d7f5f0" }}>
-              A subsidiary project of Tech Tips Hub Nepal, founded by Ashok Lamichhane.
-              Built to help Nepali investors compare SIPs with clarity.
-            </p>
-          </div>
-
-          <div className="text-center md:px-4">
-            <p className="text-xs font-bold uppercase tracking-[0.18em]" style={{ color: "#e8b84a" }}>
-              Data source
-            </p>
-            <a
-              href={DATA_SOURCES.primaryUrl}
-              target="_blank"
-              rel="noreferrer"
-              className="mt-2 inline-block text-sm font-semibold text-white underline-offset-2 hover:underline"
-            >
-              {DATA_SOURCES.primaryName}
-            </a>
-            <p className="mt-2 text-[11px]" style={{ color: "#7fcdc2" }}>
-              Also mirrored via{" "}
-              <a href={DATA_SOURCES.mirrorUrl} target="_blank" rel="noreferrer" className="underline">
-                yonepse OMF feed
-              </a>
-              .
+            <p className="mt-2 leading-relaxed">
+              A free, independent learning tool about SIPs in Nepal. A project of Tech Tips Hub Nepal,
+              founded by Ashok Lamichhane. Not affiliated with any fund manager, bank or regulator.
             </p>
           </div>
-
-          <div className="flex flex-col items-start gap-3 md:items-end">
-            <a
-              href="https://ashoklamichhane.com.np"
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center rounded-xl px-4 py-2 text-sm font-semibold text-white"
-              style={{ border: "1px solid rgba(255,255,255,0.25)", background: "rgba(255,255,255,0.08)" }}
-            >
-              ashoklamichhane.com.np
-            </a>
-            <p className="text-xs font-medium tracking-wide" style={{ color: "#9fe0d6" }}>
-              © Ashok Lamichhane, 2026. All rights reserved.
+          <div>
+            <p className="font-bold uppercase tracking-wide" style={{ color: "#e8b84a" }}>
+              Sources
             </p>
+            <ul className="mt-2 space-y-1.5">
+              <li>
+                NAVs: <ExternalLink href={DATA_SOURCES.primaryUrl} className="">{DATA_SOURCES.primaryName}</ExternalLink>
+              </li>
+              {OFFICIAL_LINKS.map((l) => (
+                <li key={l.url}>
+                  <ExternalLink href={l.url} className="">{l.name}</ExternalLink>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div>
+            <p className="font-bold uppercase tracking-wide" style={{ color: "#e8b84a" }}>
+              Disclaimer
+            </p>
+            <p className="mt-2 leading-relaxed">
+              Educational information only, not investment advice. Figures can be out of date or
+              wrong; always confirm with the fund manager before investing.{" "}
+              <Link to="/learn#disclaimer">Read the full disclaimer</Link>.
+            </p>
+            <p className="mt-3">
+              <ExternalLink href="https://ashoklamichhane.com.np" className="">ashoklamichhane.com.np</ExternalLink>
+            </p>
+            <p className="mt-2 text-xs">© Ashok Lamichhane, 2026.</p>
           </div>
         </div>
       </footer>

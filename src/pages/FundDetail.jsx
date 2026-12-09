@@ -1,311 +1,221 @@
-import React, { useMemo, useState } from "react";
+import React, { useState } from "react";
 import { useParams, Link } from "react-router-dom";
-import NavChart from "../components/NavChart";
-import StatCard from "../components/StatCard";
-import { sipMaturity, sipInvestedTotal, fmtNPR } from "../utils/sipCalc";
 import useFundData from "../hooks/useFundData";
-import { adYearToNepaliFiscalYear, getNepaliFiscalYear, totalAverageReturn } from "../utils/nepaliFiscal";
+import Disclaimer from "../components/Disclaimer";
+import ExternalLink from "../components/ExternalLink";
+import ProjectionInputs from "../components/ProjectionInputs";
+import { TypeBadge } from "../components/FundTable";
+import { sipFutureValue, fmtNPR, fmtPct, clampNum } from "../utils/sipCalc";
+import { daysOld, NAV_STALE_DAYS, DATA_SOURCES } from "../services/fundData";
+import { getDividendSource } from "../data/verifiedFundStats";
 
-export default function FundDetail() {
-  const { id } = useParams();
-  const { funds, loading } = useFundData();
-  const fund = useMemo(
-    () =>
-      funds.find((item) => item.id === id) ||
-      funds.find((item) => item.ticker?.toLowerCase() === String(id).toLowerCase()),
-    [funds, id]
-  );
-  const [monthly, setMonthly] = useState(2000);
-  const [years, setYears] = useState(10);
-  const [assumedRate, setAssumedRate] = useState("");
-
-  if (loading && !fund) {
-    return (
-      <div className="page-shell max-w-3xl text-center">
-        <p className="text-slate-600">Loading fund details…</p>
-        <Link
-          to="/"
-          className="mt-4 inline-flex items-center gap-2 rounded-xl border border-brand-200 bg-white px-4 py-2.5 text-base font-bold text-brand-800 shadow-sm transition hover:border-brand-400 hover:bg-brand-50"
-        >
-          <span className="text-xl leading-none" aria-hidden>
-            ←
-          </span>
-          ALL FUND
-        </Link>
-      </div>
-    );
-  }
-
-  if (!fund) {
-    return (
-      <div className="page-shell max-w-3xl text-center">
-        <p className="text-slate-600">Fund not found.</p>
-        <Link
-          to="/"
-          className="mt-4 inline-flex items-center gap-2 rounded-xl border border-brand-200 bg-white px-4 py-2.5 text-base font-bold text-brand-800 shadow-sm transition hover:border-brand-400 hover:bg-brand-50"
-        >
-          <span className="text-xl leading-none" aria-hidden>
-            ←
-          </span>
-          ALL FUND
-        </Link>
-      </div>
-    );
-  }
-
-  const verifiedRate = totalAverageReturn(fund);
-  const usingVerifiedRate =
-    !(assumedRate !== "" && Number.isFinite(Number(assumedRate))) && verifiedRate != null;
-  const rate =
-    assumedRate !== "" && Number.isFinite(Number(assumedRate))
-      ? Number(assumedRate)
-      : verifiedRate;
-  const canProject = rate != null && Number.isFinite(rate);
-  const months = years * 12;
-  const maturity = canProject ? sipMaturity(monthly, rate, months) : null;
-  const invested = sipInvestedTotal(monthly, months);
-  const gain = maturity == null ? null : maturity - invested;
-  const abovePar = fund.nav != null && fund.nav >= fund.parValue;
-  const dividendHistory = getDividendHistory(fund);
-  const totalAvg = totalAverageReturn(fund);
-  const fiscalYear = getNepaliFiscalYear();
-  const rateLabel =
-    rate == null
-      ? null
-      : usingVerifiedRate
-        ? `${rate} (Total Average %)`
-        : `${rate}%`;
-
+function Stat({ label, value, sub }) {
   return (
-    <div className="page-shell max-w-5xl animate-fadeUp">
-      <Link
-        to="/"
-        className="mb-2 inline-flex items-center gap-2 rounded-xl border border-brand-200 bg-white px-4 py-2.5 text-base font-bold uppercase tracking-[0.08em] text-brand-800 shadow-sm transition hover:border-brand-400 hover:bg-brand-50 hover:text-brand-900"
-      >
-        <span className="text-xl leading-none" aria-hidden>
-          ←
-        </span>
-        ALL FUND
-      </Link>
-
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="font-display text-3xl tracking-tight text-ink-950 sm:text-4xl">
-            {fund.name}
-          </h1>
-          <p className="mt-2 text-sm text-slate-600">
-            {fund.amc} · {fund.ticker} · {fund.type} fund
-            {fund.navAsOf ? ` · NAV as of ${fund.navAsOf}` : ""}
-          </p>
-        </div>
-        <span
-          className={
-            "rounded-xl border px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.12em] " +
-            (fund.nav == null
-              ? "border-slate-200 bg-slate-50 text-slate-600"
-              : abovePar
-                ? "border-emerald-200 bg-emerald-50 text-emerald-800"
-                : "border-amber-200 bg-amber-50 text-amber-800")
-          }
-        >
-          {fund.nav == null
-            ? "NAV N/A"
-            : `${abovePar ? "Above par" : "Below par"} · NAV Rs. ${fund.nav.toFixed(2)}`}
-        </span>
-      </div>
-
-      <div className="grid gap-4 sm:grid-cols-4">
-        <StatCard
-          label={`Return (${fund.returns?.seasonFy || fiscalYear})`}
-          value={fund.returns?.["1y"] != null ? `${fund.returns["1y"]}%` : "N/A"}
-          tone={fund.returns?.["1y"] == null ? "neutral" : fund.returns["1y"] >= 0 ? "up" : "down"}
-          sub="FY cash dividend return"
-        />
-        <StatCard
-          label="Total Average till now"
-          value={totalAvg != null ? `${totalAvg}%` : "0%"}
-          sub="All years since fund start · N/A counted as 0"
-        />
-        <StatCard
-          label="Expense Ratio"
-          value={fund.expenseRatio == null ? "—" : `${fund.expenseRatio}%`}
-        />
-        <StatCard label="Min. SIP" value={fmtNPR(fund.minSip)} />
-      </div>
-
-      <div className="surface-card p-5 sm:p-6">
-        <div className="mb-4 flex items-end justify-between gap-3">
-          <h2 className="font-display text-xl text-ink-950">NAV checkpoints</h2>
-          <span className="section-label">Verified points only</span>
-        </div>
-        {fund.navHistory?.length ? (
-          <NavChart history={fund.navHistory} parValue={fund.parValue} />
-        ) : (
-          <p className="text-sm text-slate-600">N/A — no verified NAV history points available.</p>
-        )}
-      </div>
-
-      <div className="surface-card p-5 sm:p-6">
-        <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <h2 className="font-display text-xl text-ink-950">Dividend history</h2>
-            <p className="mt-1 text-sm text-slate-600">
-              Only years after this SIP was formed. Years with no payout show 0%. Current FY shows
-              N/A until the fund declares.
-            </p>
-          </div>
-          <span className="section-label">By fiscal year</span>
-        </div>
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-brand-100 text-left text-xs font-semibold uppercase tracking-[0.14em] text-brand-800/70">
-                <th className="px-3 py-2.5">Fiscal year</th>
-                <th className="px-3 py-2.5 text-right">Dividend %</th>
-                <th className="px-3 py-2.5 text-right">Payout type</th>
-              </tr>
-            </thead>
-            <tbody>
-              {dividendHistory.map((entry) => {
-                const fyLabel = entry.fyLabel || adYearToNepaliFiscalYear(entry.year);
-                const pending = entry.status === "pending" || entry.dividendPct == null;
-                const none = entry.status === "none" || entry.dividendPct === 0;
-                return (
-                  <tr key={entry.year} className="border-b border-slate-100 last:border-b-0">
-                    <td className="px-3 py-2.5 font-semibold text-ink-900">{fyLabel}</td>
-                    <td className="px-3 py-2.5 text-right font-mono tabular font-semibold text-brand-700">
-                      {pending ? "N/A" : `${Number(entry.dividendPct).toFixed(2)}%`}
-                    </td>
-                    <td className="px-3 py-2.5 text-right text-xs text-slate-600">
-                      {pending
-                        ? entry.type || "Not declared yet"
-                        : none
-                          ? "No dividend"
-                          : entry.type}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      <div className="dark-panel sm:p-7">
-        <h2 className="font-display text-xl text-white">SIP projection for {fund.ticker}</h2>
-        <p className="mt-1 text-sm" style={{ color: "#d7f5f0" }}>
-          Uses the fund’s total average return till now when available. Otherwise enter your own
-          assumed rate — we will not invent one.
-        </p>
-        <div className="mb-6 mt-5 grid gap-4 sm:grid-cols-3">
-          <label className="text-sm">
-            <span
-              className="mb-1.5 block text-xs font-bold uppercase tracking-[0.14em]"
-              style={{ color: "#9fe0d6" }}
-            >
-              Monthly amount (Rs.)
-            </span>
-            <input
-              type="number"
-              min={fund.minSip || 500}
-              step="100"
-              value={monthly}
-              onChange={(e) => setMonthly(Number(e.target.value))}
-              className="w-full rounded-xl px-3 py-2.5 font-mono text-white outline-none"
-              style={{
-                border: "1px solid rgba(255,255,255,0.25)",
-                background: "rgba(0,0,0,0.22)",
-              }}
-            />
-          </label>
-          <label className="text-sm">
-            <span
-              className="mb-1.5 block text-xs font-bold uppercase tracking-[0.14em]"
-              style={{ color: "#9fe0d6" }}
-            >
-              Time horizon — {years} years
-            </span>
-            <input
-              type="range"
-              min="1"
-              max="20"
-              value={years}
-              onChange={(e) => setYears(Number(e.target.value))}
-              className="mt-3 w-full"
-            />
-          </label>
-          <label className="text-sm">
-            <span
-              className="mb-1.5 block text-xs font-bold uppercase tracking-[0.14em]"
-              style={{ color: "#9fe0d6" }}
-            >
-              Assumed annual return %
-            </span>
-            <input
-              type="number"
-              step="0.1"
-              value={assumedRate}
-              onChange={(e) => setAssumedRate(e.target.value)}
-              placeholder={verifiedRate != null ? String(verifiedRate) : "Required (N/A verified)"}
-              className="w-full rounded-xl px-3 py-2.5 font-mono text-white outline-none"
-              style={{
-                border: "1px solid rgba(255,255,255,0.25)",
-                background: "rgba(0,0,0,0.22)",
-              }}
-            />
-            {usingVerifiedRate ? (
-              <span className="mt-1.5 block text-xs" style={{ color: "#9fe0d6" }}>
-                {verifiedRate} (Total Average %)
-              </span>
-            ) : null}
-          </label>
-        </div>
-        <div className="grid gap-4 sm:grid-cols-3">
-          <div
-            className="rounded-xl p-4"
-            style={{ border: "1px solid rgba(255,255,255,0.18)", background: "rgba(0,0,0,0.18)" }}
-          >
-            <div className="text-xs font-bold uppercase tracking-[0.14em]" style={{ color: "#9fe0d6" }}>
-              Invested
-            </div>
-            <div className="mt-1 font-mono text-xl text-white">{fmtNPR(invested)}</div>
-          </div>
-          <div
-            className="rounded-xl p-4"
-            style={{ border: "1px solid rgba(232,184,74,0.45)", background: "rgba(232,184,74,0.12)" }}
-          >
-            <div className="text-xs font-bold uppercase tracking-[0.14em]" style={{ color: "#e8b84a" }}>
-              Projected value
-            </div>
-            <div className="mt-1 font-mono text-xl" style={{ color: "#e8b84a" }}>
-              {maturity == null ? "N/A" : fmtNPR(maturity)}
-            </div>
-          </div>
-          <div
-            className="rounded-xl p-4"
-            style={{ border: "1px solid rgba(52,211,153,0.4)", background: "rgba(16,185,129,0.12)" }}
-          >
-            <div className="text-xs font-bold uppercase tracking-[0.14em]" style={{ color: "#6ee7b7" }}>
-              Projected gain
-            </div>
-            <div className="mt-1 font-mono text-xl" style={{ color: "#6ee7b7" }}>
-              {gain == null ? "N/A" : fmtNPR(gain)}
-            </div>
-          </div>
-        </div>
-        <p className="mt-5 text-xs leading-relaxed" style={{ color: "#9fe0d6" }}>
-          {canProject
-            ? `Projection uses ${rateLabel} annual return. This is an estimate, not a guarantee.`
-            : "Projection is N/A until a verified return exists or you enter an assumed annual return %."}
-        </p>
-      </div>
+    <div className="stat">
+      <div className="stat-label">{label}</div>
+      <div className="stat-value">{value}</div>
+      {sub ? <div className="stat-sub">{sub}</div> : null}
     </div>
   );
 }
 
-function getDividendHistory(fund) {
-  if (Array.isArray(fund.dividendHistory) && fund.dividendHistory.length > 0) {
-    return fund.dividendHistory;
+function BackLink() {
+  return (
+    <Link to="/" className="link text-sm">
+      ← All funds
+    </Link>
+  );
+}
+
+export default function FundDetail() {
+  const { id } = useParams();
+  const { funds, loading } = useFundData();
+  const fund = funds.find((f) => f.id === String(id).toLowerCase());
+  const [monthly, setMonthly] = useState(1000);
+  const [years, setYears] = useState(10);
+  const [rate, setRate] = useState(8);
+
+  if (!fund) {
+    return (
+      <div className="page">
+        <BackLink />
+        <p className="muted" role="status">{loading ? "Loading fund…" : "We couldn’t find that fund."}</p>
+      </div>
+    );
   }
-  return [];
+
+  const navAge = daysOld(fund.navAsOf);
+  const navStale = navAge != null && navAge > NAV_STALE_DAYS;
+  const m = clampNum(monthly, 0, 10_000_000, 0);
+  const r = clampNum(rate, 0, 30, 0);
+  const months = years * 12;
+  const invested = m * months;
+  const value = sipFutureValue(m, r, months);
+  const dividendSource = getDividendSource(fund.ticker);
+
+  return (
+    <div className="page">
+      <BackLink />
+
+      <header className="flex flex-col gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <TypeBadge type={fund.type} />
+          <span className="text-xs muted">{fund.ticker}</span>
+        </div>
+        <h1 className="h1">{fund.name}</h1>
+        <p className="muted">
+          Managed by {fund.amc}
+          {fund.officialUrl ? (
+            <>
+              {" · "}
+              <ExternalLink href={fund.officialUrl}>Official fund page</ExternalLink>
+            </>
+          ) : null}
+        </p>
+      </header>
+
+      {fund.checked.length ? (
+        <p className="notice-info">
+          Checked against the fund manager’s own page on {fund.checkedOn}: {fund.checked.join(", ")}.
+          Anything else below comes from secondary sources.
+        </p>
+      ) : (
+        <p className="notice-warn">
+          We haven’t yet checked this fund’s details against the fund manager’s own page. Treat the
+          fund manager name, type and dividends as unconfirmed.
+        </p>
+      )}
+
+      <section aria-labelledby="facts-title">
+        <h2 id="facts-title" className="sr-only">Key facts</h2>
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <Stat
+            label="NAV per unit"
+            value={`Rs. ${fund.nav.toFixed(2)}`}
+            sub={
+              <span style={navStale ? { color: "#92400e", fontWeight: 600 } : undefined}>
+                as of {fund.navAsOf || "unknown date"}
+                {navStale ? ` (${navAge} days old)` : ""}
+              </span>
+            }
+          />
+          <Stat
+            label={`Dividend FY ${fund.seasonFy}`}
+            value={fund.lastDividend == null ? "N/A" : fmtPct(fund.lastDividend)}
+            sub={fund.lastDividend == null ? "Not declared or not verified" : "of Rs. 10 par value"}
+          />
+          <Stat
+            label="Yearly fee"
+            value={fund.ongoingFee == null ? "—" : fmtPct(fund.ongoingFee)}
+            sub={
+              fund.fees
+                ? `Management ${fmtPct(fund.fees.management)} + depository ${fmtPct(fund.fees.depository)}${
+                    fund.fees.supervisor ? `; supervisor: ${fund.fees.supervisor}` : ""
+                  }`
+                : "Check with fund manager"
+            }
+          />
+          <Stat
+            label="Minimum SIP"
+            value={fund.minSip == null ? "—" : fmtNPR(fund.minSip)}
+            sub={fund.minSip == null ? "Check with fund manager" : "per month"}
+          />
+        </div>
+        <dl className="card mt-3 grid gap-3 text-sm sm:grid-cols-2">
+          <div>
+            <dt className="font-semibold">Exit load (charge for selling early)</dt>
+            <dd className="muted">{fund.exitLoad || "Check with fund manager"}</dd>
+          </div>
+          <div>
+            <dt className="font-semibold">Previous NAV</dt>
+            <dd className="muted">
+              {fund.weeklyNav != null
+                ? `Rs. ${fund.weeklyNav.toFixed(2)} (weekly NAV, ${fund.weeklyNavAsOf || "date unknown"})`
+                : "Not available"}
+            </dd>
+          </div>
+          {fund.fundSize ? (
+            <div>
+              <dt className="font-semibold">Fund size</dt>
+              <dd className="muted">{fmtNPR(fund.fundSize)}</dd>
+            </div>
+          ) : null}
+          <div>
+            <dt className="font-semibold">NAV source</dt>
+            <dd className="muted">
+              <ExternalLink href={DATA_SOURCES.primaryUrl}>ShareSansar</ExternalLink> (fund managers report
+              NAVs; the official figure is on the fund manager’s site)
+            </dd>
+          </div>
+        </dl>
+      </section>
+
+      <section className="card" aria-labelledby="div-title">
+        <h2 id="div-title" className="h2">Dividend history</h2>
+        <p className="mt-1 text-sm muted">
+          Cash dividend per fiscal year as % of the Rs. 10 par value. Years before the fund started are
+          not shown. Average of confirmed years:{" "}
+          <strong>{fund.avgDividend == null ? "N/A" : fmtPct(fund.avgDividend)}</strong>
+          {fund.avgDividendYears ? ` over ${fund.avgDividendYears} year(s)` : ""}.
+        </p>
+        <div className="mt-4 overflow-x-auto">
+          <table className="table">
+            <thead>
+              <tr>
+                <th scope="col">Fiscal year</th>
+                <th scope="col" className="!text-right">Dividend</th>
+                <th scope="col">Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {fund.dividendHistory.map((row) => (
+                <tr key={row.year}>
+                  <td className="font-semibold tabular">{row.fyLabel}</td>
+                  <td className="text-right font-bold tabular">
+                    {row.dividendPct == null ? "N/A" : fmtPct(row.dividendPct)}
+                  </td>
+                  <td className="muted">{row.type}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        {dividendSource ? (
+          <p className="mt-3 text-xs muted">
+            Source: <ExternalLink href={dividendSource}>{new URL(dividendSource).hostname}</ExternalLink>
+          </p>
+        ) : (
+          <p className="mt-3 text-xs muted">
+            Source: SIP Calculator Nepal dividend list (secondary source), cross-checked with ShareSansar
+            notices where available.
+          </p>
+        )}
+      </section>
+
+      <section className="card" aria-labelledby="proj-title">
+        <h2 id="proj-title" className="h2">What could a SIP grow to?</h2>
+        <p className="mt-1 text-sm muted">
+          An illustration using a steady return you choose. Real NAVs go up and down, and this fund’s
+          dividends are not used as a forecast.
+        </p>
+        <div className="mt-4">
+          <ProjectionInputs
+            monthly={monthly}
+            setMonthly={setMonthly}
+            years={years}
+            setYears={setYears}
+            rate={rate}
+            setRate={setRate}
+          />
+        </div>
+        <div className="mt-4 grid gap-3 sm:grid-cols-3">
+          <Stat label="You invest" value={fmtNPR(invested)} />
+          <Stat label={`Value at ${r}% a year`} value={fmtNPR(value)} />
+          <Stat label="Growth" value={fmtNPR(value - invested)} sub="Before exit load and tax" />
+        </div>
+      </section>
+
+      <Disclaimer />
+    </div>
+  );
 }
