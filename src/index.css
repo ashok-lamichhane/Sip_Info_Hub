@@ -461,6 +461,40 @@ body {
   text-underline-offset: 2px;
 }
 
+.site-footer a.\!no-underline {
+  text-decoration: none;
+}
+.site-card {
+  border-radius: 1.1rem;
+  color: #cdeee8;
+  text-decoration: none !important;
+  background: linear-gradient(160deg, rgba(20, 184, 166, 0.16), rgba(2, 26, 25, 0.9) 55%);
+  border: 1px solid rgba(94, 234, 212, 0.25);
+  box-shadow: 0 30px 60px -25px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(232, 184, 74, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  transform: perspective(900px) rotateY(-8deg) rotateX(4deg);
+}
+.site-card:hover {
+  border-color: rgba(232, 184, 74, 0.6);
+}
+.site-card .text-white,
+.site-footer .site-card span {
+  text-decoration: none;
+}
+.caret {
+  display: inline-block;
+  width: 2px;
+  height: 1em;
+  margin-left: 2px;
+  vertical-align: -2px;
+  background: #5eead4;
+  animation: blink 1s steps(1) infinite;
+}
+@keyframes blink {
+  50% {
+    opacity: 0;
+  }
+}
+
 input[type="range"] {
   accent-color: #0d9488;
   width: 100%;
