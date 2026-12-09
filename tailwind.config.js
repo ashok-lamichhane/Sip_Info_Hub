@@ -44,6 +44,7 @@ export default {
         display: ['"Fraunces"', "Georgia", "serif"],
         body: ['"Plus Jakarta Sans"', "system-ui", "sans-serif"],
         mono: ['"IBM Plex Mono"', "monospace"],
+        slab: ['"Roboto Slab"', "Georgia", "serif"],
       },
       boxShadow: {
         soft: "0 10px 30px rgba(15, 61, 58, 0.08)",
