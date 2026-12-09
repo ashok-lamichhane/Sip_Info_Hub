@@ -4,9 +4,10 @@ import React from "react";
  * Shared inputs for SIP projections. The return rate is always the user's own
  * assumption: the site never picks a "expected return" for a fund.
  */
-export default function ProjectionInputs({ monthly, setMonthly, years, setYears, rate, setRate, monthlyLabel = "Monthly amount (Rs.)" }) {
+export default function ProjectionInputs({
+  stacked = false, monthly, setMonthly, years, setYears, rate, setRate, monthlyLabel = "Monthly amount (Rs.)" }) {
   return (
-    <div className="grid gap-4 sm:grid-cols-3">
+    <div className={stacked ? "grid gap-5" : "grid gap-4 sm:grid-cols-3"}>
       <label>
         <span className="field-label">{monthlyLabel}</span>
         <input

@@ -1,3 +1,4 @@
+import PageHero from "../components/PageHero";
 import React, { useEffect, useState } from "react";
 import { loadHoldings, addHolding, removeHolding } from "../utils/portfolioStore";
 import { monthsSince, fmtNPR, sipFutureValue, lumpSumFutureValue, clampNum } from "../utils/sipCalc";
@@ -44,28 +45,23 @@ export default function Portfolio() {
   const totalMonthly = valued.reduce((s, x) => s + Number(x.monthlyAmount), 0);
 
   return (
-    <div className="page max-w-5xl">
-      <header>
-        <p className="eyebrow">Tracker</p>
-        <h1 className="h1 mt-1">My SIPs</h1>
-        <p className="lead mt-2">
-          Keep all your SIPs in one place. Value = your units × the latest NAV we have. Saved only in
-          this browser: nothing is sent to any server.
-        </p>
-      </header>
-
+    <>
+      <PageHero eyebrow="Tracker" title="My SIPs">
+        <p>Keep all your SIPs in one place. Value = your units × the latest NAV we have. Saved only in this browser: nothing is sent to any server.</p>
+      </PageHero>
+      <div className="page -mt-16">
       {valued.length ? (
-        <section className="grid gap-3 sm:grid-cols-3" aria-label="Totals">
-          <div className="stat">
+        <section className="grid gap-4 sm:grid-cols-3" aria-label="Totals">
+          <div className="card">
             <div className="stat-label">Estimated amount put in</div>
             <div className="stat-value">{fmtNPR(totalInvested)}</div>
             <div className="stat-sub">Monthly amount × instalments since start</div>
           </div>
-          <div className="stat">
+          <div className="card">
             <div className="stat-label">Value at latest NAV</div>
             <div className="stat-value">{fmtNPR(totalValue)}</div>
           </div>
-          <div className="stat">
+          <div className="card">
             <div className="stat-label">Gain / loss</div>
             <div className="stat-value" style={{ color: totalValue - totalInvested >= 0 ? "#047857" : "#b91c1c" }}>
               {fmtNPR(totalValue - totalInvested)}
@@ -137,7 +133,7 @@ export default function Portfolio() {
               const months = y * 12;
               const projected = lumpSumFutureValue(totalValue, r, months) + sipFutureValue(totalMonthly, r, months);
               return (
-                <div key={y} className="stat">
+                <div key={y} className="card">
                   <div className="stat-label">In {y} years</div>
                   <div className="stat-value">{fmtNPR(projected)}</div>
                   <div className="stat-sub">You would add {fmtNPR(totalMonthly * months)}</div>
@@ -168,6 +164,7 @@ export default function Portfolio() {
       </section>
 
       <Disclaimer />
-    </div>
+      </div>
+    </>
   );
 }

@@ -1,5 +1,6 @@
 import React from "react";
 import { Link } from "react-router-dom";
+import PageHero from "../components/PageHero";
 import ExternalLink from "../components/ExternalLink";
 import { OFFICIAL_LINKS, FACTS_CHECKED_ON } from "../data/fundMeta";
 
@@ -30,18 +31,22 @@ function Step({ n, title, children }) {
 export default function Learn() {
   const totalUnits = AVERAGING.reduce((s, r) => s + r.units, 0);
   return (
-    <div className="page max-w-3xl">
-      <header>
-        <p className="eyebrow">SIP basics</p>
-        <h1 className="h1 mt-1">New to SIPs? Start here.</h1>
-        <p className="lead mt-2">
-          A five-minute guide to how Systematic Investment Plans work in Nepal, what to check before
-          you start, and the risks.
-        </p>
-      </header>
-
-      <section aria-labelledby="what-title" className="flex flex-col gap-3">
-        <h2 id="what-title" className="h2">What is a SIP?</h2>
+    <>
+      <PageHero eyebrow="SIP basics" title="New to SIPs? Start here.">
+        <p>A five-minute guide to how Systematic Investment Plans work in Nepal, what to check before you start, and the risks.</p>
+      </PageHero>
+      <div className="page -mt-16 lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] lg:items-start lg:gap-10 xl:grid-cols-[17rem_minmax(0,1fr)]">
+      <nav aria-label="On this page" className="card hidden !p-4 lg:sticky lg:top-24 lg:block">
+        <p className="stat-label mb-2">On this page</p>
+        <ul className="space-y-1 text-sm">
+          {[["what-title","What is a SIP?"],["avg-title","Rupee-cost averaging"],["start-title","How to start"],["check-title","What to check"],["official-title","Official links"],["disclaimer","Disclaimer"]].map(([id,t]) => (
+            <li key={id}><a href={`#${id}`} className="block rounded-lg px-2 py-1.5 font-semibold hover:bg-teal-50" style={{ color: "#134e4a" }}>{t}</a></li>
+          ))}
+        </ul>
+      </nav>
+      <div className="flex min-w-0 max-w-5xl flex-col gap-8">
+      <section aria-labelledby="what-title" className="card flex flex-col gap-3">
+        <h2 id="what-title" className="h2 scroll-mt-28">What is a SIP?</h2>
         <p>
           A <strong>mutual fund</strong> pools money from many people and a professional fund manager
           invests it in shares, bonds and bank deposits. You own <strong>units</strong> of the fund. A{" "}
@@ -62,7 +67,7 @@ export default function Learn() {
       </section>
 
       <section aria-labelledby="avg-title" className="card">
-        <h2 id="avg-title" className="h2">Why “a little every month” helps</h2>
+        <h2 id="avg-title" className="h2 scroll-mt-28">Why “a little every month” helps</h2>
         <p className="mt-2 text-sm muted">
           When the NAV is low, your fixed amount buys more units; when it is high, fewer. This is called
           rupee-cost averaging. Example with Rs. 1,000 a month:
@@ -98,7 +103,7 @@ export default function Learn() {
       </section>
 
       <section aria-labelledby="start-title">
-        <h2 id="start-title" className="h2">How to start</h2>
+        <h2 id="start-title" className="h2 scroll-mt-28">How to start</h2>
         <ol className="mt-3 flex flex-col gap-3">
           <Step n="1" title="Open a Demat account">
             You need a Demat account (BOID) with a depository participant, a bank account and your
@@ -125,7 +130,7 @@ export default function Learn() {
       </section>
 
       <section aria-labelledby="check-title" className="card">
-        <h2 id="check-title" className="h2">Before you invest, check</h2>
+        <h2 id="check-title" className="h2 scroll-mt-28">Before you invest, check</h2>
         <ul className="mt-3 list-disc space-y-2 pl-5 text-sm">
           <li>
             <strong>Fees:</strong> fund management and depository fees are taken from the fund every
@@ -151,7 +156,7 @@ export default function Learn() {
       </section>
 
       <section aria-labelledby="official-title">
-        <h2 id="official-title" className="h2">Official sources</h2>
+        <h2 id="official-title" className="h2 scroll-mt-28">Official sources</h2>
         <ul className="mt-3 list-disc space-y-1.5 pl-5 text-sm">
           {OFFICIAL_LINKS.map((l) => (
             <li key={l.url}>
@@ -163,7 +168,7 @@ export default function Learn() {
       </section>
 
       <section id="disclaimer" aria-labelledby="disc-title" className="card scroll-mt-28">
-        <h2 id="disc-title" className="h2">Disclaimer</h2>
+        <h2 id="disc-title" className="h2 scroll-mt-28">Disclaimer</h2>
         <div className="mt-3 space-y-2 text-sm leading-relaxed">
           <p>
             SIP Info Hub is an independent educational website. It is not a fund manager, broker,
@@ -187,6 +192,8 @@ export default function Learn() {
           </p>
         </div>
       </section>
-    </div>
+      </div>
+      </div>
+    </>
   );
 }

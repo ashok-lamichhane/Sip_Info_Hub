@@ -2,6 +2,87 @@ import React from "react";
 import { Link } from "react-router-dom";
 import { fmtNPR, fmtPct } from "../utils/sipCalc";
 import { daysOld, NAV_STALE_DAYS } from "../services/fundData";
+import Tilt from "./Tilt";
+
+const typeAccent = { Equity: "#e8b84a", Balanced: "#14b8a6", Debt: "#38bdf8" };
+
+/** Mini bar strip of the fund's dividend history, oldest to newest. */
+function DividendStrip({ history }) {
+  const rows = [...history].reverse().slice(-7);
+  const max = Math.max(1, ...rows.map((r) => r.dividendPct || 0));
+  return (
+    <div className="flex h-10 items-end gap-1" aria-hidden="true">
+      {rows.map((r) => (
+        <span
+          key={r.year}
+          title={`FY ${r.fyLabel}: ${r.dividendPct == null ? "N/A" : r.dividendPct + "%"}`}
+          className="flex-1 rounded-t"
+          style={{
+            height: r.dividendPct ? `${Math.max(8, (r.dividendPct / max) * 100)}%` : "3px",
+            background: r.dividendPct == null ? "#e2e8f0" : r.dividendPct === 0 ? "#cbd5e1" : "linear-gradient(180deg,#5eead4,#0f766e)",
+          }}
+        />
+      ))}
+    </div>
+  );
+}
+
+export function FundCard({ fund: f, seasonFy }) {
+  const age = daysOld(f.navAsOf);
+  const stale = age != null && age > NAV_STALE_DAYS;
+  return (
+    <Tilt
+      as={Link}
+      to={`/fund/${f.id}`}
+      max={6}
+      className="card group relative block h-full overflow-hidden !p-5 hover:shadow-2xl"
+      aria-label={`${f.name}, view details`}
+    >
+      <span className="absolute inset-x-0 top-0 h-1" style={{ background: typeAccent[f.type] || "#14b8a6" }} aria-hidden="true" />
+      <div className="tilt-inner">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <p className="font-display text-lg font-semibold leading-snug" style={{ color: "#0b1f1e" }}>{f.name}</p>
+            <p className="text-xs muted">{f.amc}</p>
+          </div>
+          <TypeBadge type={f.type} />
+        </div>
+        <div className="mt-4 flex items-end justify-between gap-4">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-wide muted">NAV</p>
+            <p className="font-display text-3xl font-semibold tabular" style={{ color: "#0b1f1e" }}>
+              <span className="mr-1 text-base font-sans muted">Rs.</span>{f.nav.toFixed(2)}
+            </p>
+            <p className="text-xs" style={{ color: stale ? "#92400e" : "#475569", fontWeight: stale ? 600 : 400 }}>
+              as of {f.navAsOf || "unknown date"}
+            </p>
+          </div>
+          <div className="w-28 shrink-0">
+            <p className="mb-1 text-right text-[11px] font-semibold uppercase tracking-wide muted">Dividends</p>
+            <DividendStrip history={f.dividendHistory} />
+          </div>
+        </div>
+        <dl className="mt-4 grid grid-cols-3 gap-2 border-t pt-3 text-sm" style={{ borderColor: "#edf3f2" }}>
+          <div>
+            <dt className="text-[11px] muted">FY {seasonFy}</dt>
+            <dd className="font-bold tabular">{f.lastDividend == null ? "N/A" : fmtPct(f.lastDividend)}</dd>
+          </div>
+          <div>
+            <dt className="text-[11px] muted">Avg. dividend</dt>
+            <dd className="font-bold tabular">{f.avgDividend == null ? "N/A" : fmtPct(f.avgDividend)}</dd>
+          </div>
+          <div>
+            <dt className="text-[11px] muted">Yearly fee</dt>
+            <dd className="font-bold tabular">{f.ongoingFee == null ? "—" : fmtPct(f.ongoingFee)}</dd>
+          </div>
+        </dl>
+        <p className="mt-3 text-sm font-semibold" style={{ color: "#0f766e" }}>
+          View details <span aria-hidden="true" className="inline-block transition group-hover:translate-x-1">→</span>
+        </p>
+      </div>
+    </Tilt>
+  );
+}
 
 const typeColors = {
   Equity: { background: "#fef3c7", color: "#78350f" },
@@ -49,7 +130,7 @@ const COLUMNS = [
   { key: "minSip", label: "Min. SIP", numeric: true },
 ];
 
-export default function FundTable({ funds, sortBy, sortDir, onSort, seasonFy }) {
+export default function FundTable({ funds, sortBy, sortDir, onSort, seasonFy, view = "cards" }) {
   if (!funds.length) {
     return (
       <div className="card text-center muted">No funds match your search. Try another name or type.</div>
@@ -58,47 +139,17 @@ export default function FundTable({ funds, sortBy, sortDir, onSort, seasonFy }) 
 
   return (
     <>
-      {/* Mobile: cards */}
-      <ul className="grid gap-3 md:hidden" aria-label="Funds">
+      {/* Cards: always on phones, and on larger screens when "Cards" view is chosen */}
+      <ul className={"grid gap-4 sm:grid-cols-2 xl:grid-cols-3 3xl:grid-cols-4 4xl:grid-cols-5 " + (view === "table" ? "md:hidden" : "")} aria-label="Funds">
         {funds.map((f) => (
           <li key={f.id}>
-            <Link
-              to={`/fund/${f.id}`}
-              className="card block !p-4 transition hover:border-teal-400"
-              aria-label={`${f.name}, view details`}
-            >
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <p className="font-semibold leading-snug" style={{ color: "#0b1f1e" }}>
-                    {f.name}
-                  </p>
-                  <p className="text-xs muted">{f.amc}</p>
-                </div>
-                <TypeBadge type={f.type} />
-              </div>
-              <dl className="mt-3 grid grid-cols-3 gap-2 text-sm">
-                <div>
-                  <dt className="text-xs muted">NAV</dt>
-                  <dd className="tabular">
-                    <NavCell fund={f} />
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-xs muted">Dividend {seasonFy}</dt>
-                  <dd className="font-bold tabular">{f.lastDividend == null ? "N/A" : fmtPct(f.lastDividend)}</dd>
-                </div>
-                <div>
-                  <dt className="text-xs muted">Yearly fee</dt>
-                  <dd className="font-bold tabular">{f.ongoingFee == null ? "—" : fmtPct(f.ongoingFee)}</dd>
-                </div>
-              </dl>
-            </Link>
+            <FundCard fund={f} seasonFy={seasonFy} />
           </li>
         ))}
       </ul>
 
       {/* Tablet / desktop: table */}
-      <div className="card hidden overflow-x-auto !p-0 md:block">
+      <div className={"card hidden overflow-x-auto !p-0 " + (view === "table" ? "md:block" : "")}>
         <table className="table">
           <caption className="sr-only">
             Nepal open-end mutual funds offering SIPs. Select a column heading to sort.

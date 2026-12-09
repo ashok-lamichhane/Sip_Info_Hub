@@ -53,7 +53,7 @@ export default function App() {
         </Routes>
       </main>
       <footer className="site-footer">
-        <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 text-sm sm:px-6 md:grid-cols-3">
+        <div className="shell grid gap-8 py-12 text-sm md:grid-cols-2 xl:grid-cols-3">
           <div>
             <p className="font-display text-xl font-semibold text-white">
               SIP <span style={{ color: "#e8b84a" }}>Info Hub</span>
