@@ -1,101 +1,127 @@
-# SIP Nepal — unified SIP comparison & portfolio tracker (MVP)
+# SIP Info Hub (Nepal)
 
-A starter project for a Nepal-focused SIP (Systematic Investment Plan) platform.
-Built with React + Vite + Tailwind, no backend required to run it locally.
+**Live site:** https://smartaichoice.me/
 
-## What's in this MVP
+A free, beginner-friendly website that explains how **SIPs (Systematic Investment Plans)** work in
+Nepal and compares the country's open-end mutual funds side by side: NAV, dividend history, fees and
+minimum SIP, with the date and source of each figure.
 
-- **Dashboard** — every open-end fund in the seed dataset, side by side: NAV,
-  1Y/3Y return, expense ratio, minimum SIP, risk level. Filter by fund type,
-  search, sort by return.
-- **Fund detail page** — NAV history chart, key stats, and an "if you SIP into
-  this fund" calculator (monthly amount + horizon → projected value).
-- **My Portfolio** — add the SIPs you're actually running (fund, monthly
-  amount, start date, and units if you know them). It estimates current value,
-  gain, an approximate capital-gains tax, and a 10-year forward projection —
-  all in one place instead of per-bank apps. Stored in the browser
-  (`localStorage`) for now.
-- **Goal Calculator** — enter a goal amount, horizon, and risk appetite; it
-  works backwards using each candidate fund's own trailing return to show the
-  monthly amount required, ranked cheapest-first.
+> **Disclaimer.** SIP Info Hub is educational. It is not investment, tax or legal advice, and not a
+> recommendation to buy, sell or hold any fund. It is not licensed by SEBON and is not affiliated with
+> any fund manager, bank or regulator. Figures come from public sources and can be delayed or wrong.
+> Always confirm with the fund manager and read the offer document before investing. Mutual fund
+> investments are subject to market risk.
 
-## Running it
+## Features
+
+| Page | What it does |
+|---|---|
+| **Compare funds** (`/`) | All tracked open-end funds: NAV with its date, last FY dividend, average dividend, yearly fee, minimum SIP. Search, filter by type, sort. Warns when NAVs are more than 7 days old. Cards on mobile, a table on larger screens. |
+| **Fund page** (`/fund/:ticker`) | Key facts, which facts were checked against the fund manager's own page (and when), exit load, dividend history by fiscal year with source, and a SIP projection at a return rate *you* choose. |
+| **SIP basics** (`/learn`) | Plain-language guide: what a SIP is, rupee-cost averaging, how to start, what to check, official links, full disclaimer. |
+| **Calculator** (`/calculator`) | "How much will I have?" and "How much should I save?", a year-by-year view, and the same plan at 4% / 8% / 12% to show how much results depend on the rate. |
+| **My SIPs** (`/portfolio`) | Track your own SIPs (units × latest NAV). Stored only in your browser's `localStorage`; nothing is sent to a server. |
+
+The site never picks an "expected return" for a fund. Projections always use a rate the user enters.
+
+## Data sources and dates
+
+| Data | Source | How it updates | Last checked |
+|---|---|---|---|
+| NAVs (`public/funds.json`) | [ShareSansar Mutual Fund NAVs](https://www.sharesansar.com/mutual-fund-navs) (fund managers report NAVs; ShareSansar aggregates them). ShareSansar blocks automated requests, so the job currently falls back to the [yonepse mirror](https://shubhamnpk.github.io/yonepse/data/market/omf.json) of the same data. | Daily, by the *Refresh fund data* workflow | Each fund shows its own "NAV as of" date. In Dec 2026 the mirror's newest NAVs were from 4 Nov 2026, so the site shows an "out of date" warning. |
+| Dividends (`public/dividends.json`) | Fund managers' pages (NIMB Ace Capital for NIBLSF, Nabil Invest for NFCF, Siddhartha Capital notices for SSIS), ShareSansar notices, and the [SIP Calculator Nepal list](https://sipcalculatornp.com/sip-dividend-history/) as a fallback. The links used are saved in the file's `sources`. | Daily, same workflow | 2026-12-09 |
+| Fund facts: fund manager, type, fees, exit load, minimum SIP, launch year (`src/data/fundMeta.js`) | Each fund manager's own page, listed per fund in `officialUrl` | By hand | 2026-12-09 (per-fund `checkedOn`). Facts not yet checked are `null` and shown as "—". |
+| Tax notes (`src/data/taxInfo.js`) | [Inland Revenue Department](https://ird.gov.np/); news of the Sept 2026 capital gains tax change | By hand, after each budget | 2026-12-09 |
+
+Regulator: [Securities Board of Nepal (SEBON)](https://www.sebon.gov.np/), under the Mutual Fund
+Regulations, 2067. Units are held in Demat accounts at [CDSC](https://cdsc.com.np/).
+
+## Run it locally
+
+Needs Node.js 22.12 or newer.
 
 ```bash
-npm install
-npm run dev
+npm ci
+npm run dev        # http://localhost:5173
 ```
 
-Then open the printed local URL (usually `http://localhost:5173`).
-
-To build for production:
+Build and preview the production version:
 
 ```bash
 npm run build
-npm run preview
+npm run preview    # http://localhost:4173
 ```
+
+On a low-memory machine, cap Node's memory: `NODE_OPTIONS=--max-old-space-size=1536 npm run build`.
+
+## Updating the data
+
+**NAVs and dividends:** run the refresh script (the daily workflow does this automatically):
+
+```bash
+npm run refresh:funds
+```
+
+It rewrites `public/funds.json` and `public/dividends.json`. If a fund manager's page is the better
+source for a dividend, add a correction to `DIVIDEND_OVERRIDES` in `scripts/refresh-funds.mjs` with a
+comment naming the source.
+
+**Fund facts** (`src/data/fundMeta.js`):
+
+1. Open the fund manager's own page or prospectus.
+2. Copy only figures you can read there. If you can't confirm one, leave it `null`. Never estimate.
+3. Set `officialUrl`, list what you checked in `checked`, and set `checkedOn` to today's date (AD).
+4. Update `FACTS_CHECKED_ON` at the top of the file.
+
+**New fund:** add it to `fundMetaByTicker` (the ticker must match the NAV feed; add an alias in
+`TICKER_ALIASES` in `src/services/fundData.js` and the script if the feed uses a different symbol).
+
+**Tax notes:** review `src/data/taxInfo.js` after every budget speech (Jestha 15).
+
+## Deployment
+
+GitHub Pages, custom domain `smartaichoice.me` (see `CNAME`), deployed by GitHub Actions:
+
+- `.github/workflows/deploy.yml` builds and deploys on every push to `main`, and again after each
+  successful *Refresh fund data* run (bot commits don't trigger push workflows, so before this the
+  live site kept the data from the last manual push).
+- `.github/workflows/refresh-data.yml` runs daily at 18:15 UTC (≈ midnight in Nepal), refreshes the
+  JSON snapshots and commits them to `main`.
+- `.github/workflows/ci.yml` builds and runs `npm audit` on pull requests.
+- Dependabot keeps npm packages and Actions up to date.
+
+All Actions are pinned to commit SHAs and each job gets only the permissions it needs.
 
 ## Project structure
 
 ```
 src/
-  data/funds.js          Seed dataset of open-end funds (the "database" for now)
-  utils/sipCalc.js        SIP maturity formula, currency formatting
-  utils/tax.js             Capital gains / dividend tax helpers
-  utils/portfolioStore.js  localStorage read/write for the user's logged SIPs
-  components/              Reusable UI: Navbar, FundTable, NavChart, StatCard, AddHoldingForm
-  pages/                   Dashboard, FundDetail, Portfolio, Calculator
+  data/fundMeta.js           Fund facts + official links (hand-checked)
+  data/verifiedFundStats.js  Dividend logic, Nepali fiscal-year helpers, dividend seed
+  data/taxInfo.js            Tax notes (no rates used in calculations)
+  services/fundData.js       Loads /funds.json (mirror fallback), normalises funds
+  utils/sipCalc.js           SIP formulas and formatting
+  utils/portfolioStore.js    localStorage for "My SIPs"
+  components/, pages/        UI
+scripts/refresh-funds.mjs    Daily data refresh (uses src/data/fundMeta.js)
+public/funds.json            NAV snapshot
+public/dividends.json        Dividend snapshot with source links
 ```
 
-## Keeping fund data current
+### SIP formula
 
-`src/data/funds.js` currently holds a **seed dataset** — real fund names, AMCs,
-and structure, but starting NAV/return figures that need to be kept fresh.
-Three ways to evolve this as you build:
+Instalments are invested at the start of each month and grow at (yearly rate ÷ 12) per month:
 
-1. **Manual weekly update (fastest to ship):** edit `funds.js` by hand once a
-   week using each AMC's published NAV. Fine for an MVP / portfolio piece.
-2. **Scraper service:** write a small Node/Python job that pulls NAV from
-   public sources (CDSC, NepseAlpha-style aggregators, or each AMC's own NAV
-   disclosure page) and writes to a JSON file or a small database
-   (SQLite/Postgres) that the frontend fetches from an API route instead of
-   importing `funds.js` directly.
-3. **User-submitted corrections:** let logged-in users flag a stale NAV: cheap
-   to build, and doubles as a signal for which funds people actually care
-   about.
+`value = P × ((1 + r)^n − 1) ÷ r × (1 + r)`, where P = monthly amount, r = yearly rate ÷ 12, n = months.
 
-When you're ready to move off static seed data, replace the `import { funds }
-from "../data/funds"` calls with a `fetch("/api/funds")` call backed by
-whichever of the above you choose — the component props are already shaped
-for that swap.
+Fees are already reflected in NAVs; exit loads and tax are not deducted in projections.
 
-## Where the USPs live in this code
+## Security
 
-| USP from the plan | Where it is |
-|---|---|
-| Cross-AMC comparison dashboard | `pages/Dashboard.jsx` + `components/FundTable.jsx` |
-| Goal-based recommender | `pages/Calculator.jsx` |
-| Unified portfolio tracker | `pages/Portfolio.jsx` + `utils/portfolioStore.js` |
-| Tax calculator | `utils/tax.js`, surfaced per-holding in `Portfolio.jsx` |
-| NAV/dividend alerts | Not built yet — see Roadmap |
-| SEO/content moat (per-AMC login/payment guides) | Not built yet — see Roadmap |
+- The site has no backend and no API keys; there is nothing secret in the client bundle.
+- A Content Security Policy is added to `index.html` at build time (see `vite.config.js`), because
+  GitHub Pages cannot send custom headers.
+- External links use `rel="noopener noreferrer"`.
+- To report a problem, open an issue in this repository.
 
-## Suggested next steps (roughly in order)
-
-1. Swap `localStorage` portfolio for a real backend (Node/Express or
-   Supabase/Firebase) once you want multi-device access.
-2. Replace seed NAV data with a live or weekly-refreshed source.
-3. Add NAV/dividend alert subscriptions (email or push) — this is the
-   retention hook once someone has a portfolio logged.
-4. Add the per-AMC login/payment help content pages — these are what people
-   are already searching for, and they funnel straight into the comparison
-   tool.
-5. Add auth so portfolios persist across devices, and (later) a paid tier
-   gating the portfolio/alerts features per the monetization plan.
-
-## Notes on the data
-
-Fund names, AMCs, and general structure (NAV around/above/below par, relative
-expense ratios) are drawn from public information as of early 2026. Treat the
-actual numbers as placeholders to replace, not as investment advice — this
-tool does not currently pull live data.
+© Ashok Lamichhane, 2026. A project of Tech Tips Hub Nepal.
