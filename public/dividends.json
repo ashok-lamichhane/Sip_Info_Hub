@@ -1,6 +1,6 @@
 {
   "source": "AMC pages + ShareSansar notices + SIP Calculator Nepal aggregator",
-  "updatedAt": "2026-12-10T07:38:47.374Z",
+  "updatedAt": "2026-12-11T09:15:36.611Z",
   "note": "null = current FY not declared. 0 = completed FY with no dividend. Overrides prefer AMC/ShareSansar over aggregator errors.",
   "byTicker": {
     "NIBLSF": {
@@ -20,7 +20,7 @@
       "2082": 3
     },
     "KSLY": {
-      "2079": 6,
+      "2079": 0,
       "2080": 10.5,
       "2081": 8.88,
       "2082": 4.7
@@ -43,15 +43,15 @@
       "2076": 0,
       "2077": 0,
       "2078": 0,
-      "2079": 12.5,
-      "2080": 13,
+      "2079": 0,
+      "2080": 0,
       "2081": 4.27,
       "2082": 5.25
     },
     "SLK": {
       "2077": 0,
       "2078": 0,
-      "2079": 10.5,
+      "2079": 0,
       "2080": 7.5,
       "2081": 16,
       "2082": null
