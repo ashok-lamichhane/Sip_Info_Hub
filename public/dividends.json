@@ -1,6 +1,6 @@
 {
   "source": "AMC pages + ShareSansar notices + SIP Calculator Nepal aggregator",
-  "updatedAt": "2026-12-17T00:05:45.260Z",
+  "updatedAt": "2026-12-17T22:06:08.690Z",
   "note": "null = current FY not declared. 0 = completed FY with no dividend. Overrides prefer AMC/ShareSansar over aggregator errors.",
   "byTicker": {
     "NIBLSF": {
